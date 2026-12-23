@@ -1,0 +1,21 @@
+export function sumBy(items, getter) {
+  return items.reduce((total, item) => total + (Number(getter(item)) || 0), 0)
+}
+
+export function roundTnd(amount) {
+  return Math.round((Number(amount) || 0) * 1000) / 1000
+}
+
+export function estimatedProfit({ salesTotal, costTotal, expensesTotal }) {
+  return roundTnd((Number(salesTotal) || 0) - (Number(costTotal) || 0) - (Number(expensesTotal) || 0))
+}
+
+export function remainingDebt(invoice) {
+  return roundTnd((Number(invoice.amount) || 0) - (Number(invoice.paid) || 0))
+}
+
+export function stockStatus(product) {
+  if ((product.quantity || 0) <= 0) return 'out'
+  if ((product.quantity || 0) <= (product.minQuantity || 0)) return 'low'
+  return 'ok'
+}

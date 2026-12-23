@@ -1,0 +1,233 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { Bell, ChevronDown, LogOut, Menu, Search, UserRound } from 'lucide-react'
+import { useAuth } from '../app/AuthContext'
+import { pageTitleKeys } from './navItems'
+import { searchAll } from '../services/searchService'
+import { getNotifications, markAllNotificationsRead } from '../services/notificationService'
+import ConfirmDialog from '../components/ui/ConfirmDialog'
+import { cn } from '../utils/cn'
+
+export default function Header({ onOpenMobile }) {
+  const { t, i18n } = useTranslation()
+  const { user, logout } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState([])
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [notifOpen, setNotifOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
+  const [logoutOpen, setLogoutOpen] = useState(false)
+  const [notifications, setNotifications] = useState([])
+  const searchRef = useRef(null)
+  const notifRef = useRef(null)
+  const profileRef = useRef(null)
+
+  const titleKey = pageTitleKeys[location.pathname] || 'dashboard.title'
+  const unreadCount = notifications.filter((item) => !item.read).length
+
+  useEffect(() => {
+    getNotifications().then(setNotifications)
+  }, [])
+
+  useEffect(() => {
+    const handle = setTimeout(async () => {
+      if (query.trim().length < 2) {
+        setResults([])
+        return
+      }
+      const data = await searchAll(query)
+      setResults(data)
+    }, 180)
+    return () => clearTimeout(handle)
+  }, [query])
+
+  useEffect(() => {
+    const onClick = (event) => {
+      if (!searchRef.current?.contains(event.target)) setSearchOpen(false)
+      if (!notifRef.current?.contains(event.target)) setNotifOpen(false)
+      if (!profileRef.current?.contains(event.target)) setProfileOpen(false)
+    }
+    document.addEventListener('mousedown', onClick)
+    return () => document.removeEventListener('mousedown', onClick)
+  }, [])
+
+  const languageLabel = useMemo(
+    () => (i18n.language === 'ar' ? t('header.arabic') : t('header.french')),
+    [i18n.language, t],
+  )
+
+  const handleLogout = () => {
+    logout()
+    setLogoutOpen(false)
+    navigate('/login', { replace: true })
+  }
+
+  return (
+    <header className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
+      <div className="flex h-16 items-center gap-3 px-4 lg:px-6">
+        <button
+          type="button"
+          className="rounded-lg p-2 text-ink hover:bg-slate-100 md:hidden"
+          onClick={onOpenMobile}
+          aria-label={t('nav.openMenu')}
+        >
+          <Menu size={20} />
+        </button>
+
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-base font-semibold text-ink sm:text-lg">{t(titleKey)}</h1>
+        </div>
+
+        <div className="relative hidden md:block" ref={searchRef}>
+          <Search size={16} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted" />
+          <input
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setSearchOpen(true)
+            }}
+            onFocus={() => setSearchOpen(true)}
+            placeholder={t('header.searchPlaceholder')}
+            className="h-10 w-64 rounded-lg border border-line bg-slate-50 ps-9 pe-3 text-sm outline-none focus:border-primary lg:w-80"
+          />
+          {searchOpen ? (
+            <div className="absolute end-0 mt-2 w-80 rounded-xl border border-line bg-white p-2 shadow-lg">
+              {query.trim().length < 2 ? (
+                <p className="px-3 py-2 text-sm text-muted">{t('header.searchHint')}</p>
+              ) : results.length === 0 ? (
+                <p className="px-3 py-2 text-sm text-muted">{t('header.searchEmpty')}</p>
+              ) : (
+                results.map((item) => (
+                  <Link
+                    key={`${item.type}-${item.id}`}
+                    to={item.href}
+                    className="block rounded-lg px-3 py-2 hover:bg-slate-50"
+                    onClick={() => {
+                      setSearchOpen(false)
+                      setQuery('')
+                    }}
+                  >
+                    <p className="text-sm font-medium text-ink">{item.title}</p>
+                    <p className="text-xs text-muted">
+                      {t(`search.${item.type}`)} · {item.subtitle}
+                    </p>
+                  </Link>
+                ))
+              )}
+            </div>
+          ) : null}
+        </div>
+
+        <label className="hidden items-center gap-2 sm:flex">
+          <span className="sr-only">{t('header.language')}</span>
+          <select
+            value={i18n.language}
+            onChange={(event) => i18n.changeLanguage(event.target.value)}
+            className="h-10 rounded-lg border border-line bg-white px-2 text-sm outline-none focus:border-primary"
+            aria-label={t('header.language')}
+          >
+            <option value="fr">{t('header.french')}</option>
+            <option value="ar">{t('header.arabic')}</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          className="rounded-lg border border-line px-2 py-2 text-xs sm:hidden"
+          onClick={() => i18n.changeLanguage(i18n.language === 'ar' ? 'fr' : 'ar')}
+        >
+          {languageLabel}
+        </button>
+
+        <div className="relative" ref={notifRef}>
+          <button
+            type="button"
+            className="relative rounded-lg p-2 text-ink hover:bg-slate-100"
+            onClick={() => setNotifOpen((value) => !value)}
+            aria-label={t('header.notifications')}
+          >
+            <Bell size={18} />
+            {unreadCount > 0 ? (
+              <span className="absolute end-1 top-1 h-2 w-2 rounded-full bg-danger" />
+            ) : null}
+          </button>
+          {notifOpen ? (
+            <div className="absolute end-0 mt-2 w-80 rounded-xl border border-line bg-white p-2 shadow-lg">
+              <div className="mb-1 flex items-center justify-between px-2 py-1">
+                <p className="text-sm font-medium">{t('header.notifications')}</p>
+                <button
+                  type="button"
+                  className="text-xs text-primary"
+                  onClick={async () => {
+                    const next = await markAllNotificationsRead()
+                    setNotifications(next)
+                  }}
+                >
+                  {t('header.markAllRead')}
+                </button>
+              </div>
+              {notifications.length === 0 ? (
+                <p className="px-3 py-4 text-sm text-muted">{t('header.noNotifications')}</p>
+              ) : (
+                notifications.map((item) => (
+                  <Link
+                    key={item.id}
+                    to={item.href}
+                    className={cn('block rounded-lg px-3 py-2 hover:bg-slate-50', !item.read && 'bg-primary-soft')}
+                    onClick={() => setNotifOpen(false)}
+                  >
+                    <p className="text-sm text-ink">{t(`notifications.${item.type}`, item.payload)}</p>
+                  </Link>
+                ))
+              )}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="relative" ref={profileRef}>
+          <button
+            type="button"
+            className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-slate-100"
+            onClick={() => setProfileOpen((value) => !value)}
+          >
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-navy text-white">
+              <UserRound size={16} />
+            </span>
+            <span className="hidden text-start lg:block">
+              <span className="block text-sm font-medium text-ink">{user?.name}</span>
+              <span className="block text-xs text-muted">{t('header.profile')}</span>
+            </span>
+            <ChevronDown size={16} className="hidden text-muted lg:block" />
+          </button>
+          {profileOpen ? (
+            <div className="absolute end-0 mt-2 w-48 rounded-xl border border-line bg-white p-1 shadow-lg">
+              <button
+                type="button"
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-danger hover:bg-danger-soft"
+                onClick={() => {
+                  setProfileOpen(false)
+                  setLogoutOpen(true)
+                }}
+              >
+                <LogOut size={16} />
+                {t('header.logout')}
+              </button>
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      <ConfirmDialog
+        open={logoutOpen}
+        title={t('header.logoutConfirmTitle')}
+        message={t('header.logoutConfirmMessage')}
+        confirmLabel={t('header.logout')}
+        tone="danger"
+        onConfirm={handleLogout}
+        onClose={() => setLogoutOpen(false)}
+      />
+    </header>
+  )
+}

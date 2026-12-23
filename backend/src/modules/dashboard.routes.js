@@ -1,0 +1,144 @@
+import { Router } from 'express'
+import { listExpenses, listInvoices, listProducts, listRepairs, listSales } from '../db/queries.js'
+import { asyncHandler } from '../utils/http.js'
+import { addDays, endOfDay, isSameDay, isSameMonth, monthKey, startOfDay, toInputDate, weekKey } from '../utils/dates.js'
+import { estimatedProfit, remainingDebt, stockStatus } from '../utils/money.js'
+
+const router = Router()
+
+function sumBy(items, getter) {
+  return items.reduce((total, item) => total + (Number(getter(item)) || 0), 0)
+}
+
+function inRange(date, from, to) {
+  const value = new Date(date).getTime()
+  return value >= startOfDay(from).getTime() && value <= endOfDay(to).getTime()
+}
+
+router.get(
+  '/stats',
+  asyncHandler(async (_req, res) => {
+    const now = new Date()
+    const [sales, expenses, products, repairs, invoices] = await Promise.all([
+      listSales(),
+      listExpenses(),
+      listProducts(),
+      listRepairs(),
+      listInvoices(),
+    ])
+
+    const salesToday = sales.filter((sale) => isSameDay(sale.date, now))
+    const salesMonth = sales.filter((sale) => isSameMonth(sale.date, now))
+    const expensesMonth = expenses.filter((expense) => isSameMonth(expense.date, now))
+
+    const salesTodayTotal = sumBy(salesToday, (sale) => sale.total)
+    const salesMonthTotal = sumBy(salesMonth, (sale) => sale.total)
+    const collections = sumBy(salesMonth, (sale) => sale.paid)
+    const expensesTotal = sumBy(expensesMonth, (expense) => expense.amount)
+    const costMonth = sumBy(salesMonth, (sale) => sale.cost)
+
+    res.json({
+      salesToday: salesTodayTotal,
+      salesMonth: salesMonthTotal,
+      collections,
+      expenses: expensesTotal,
+      estimatedProfit: estimatedProfit({
+        salesTotal: salesMonthTotal,
+        costTotal: costMonth,
+        expensesTotal,
+      }),
+      productsCount: products.length,
+      lowStock: products.filter((product) => stockStatus(product) === 'low').length,
+      repairsInProgress: repairs.filter((repair) => ['pending', 'in_progress'].includes(repair.status)).length,
+      supplierDebts: sumBy(invoices, remainingDebt),
+    })
+  }),
+)
+
+router.get(
+  '/sales-chart',
+  asyncHandler(async (req, res) => {
+    const period = req.query.period || 'day'
+    const start = req.query.from ? startOfDay(req.query.from) : addDays(new Date(), -13)
+    const end = req.query.to ? endOfDay(req.query.to) : endOfDay(new Date())
+    const filtered = (await listSales()).filter((sale) => inRange(sale.date, start, end))
+    const buckets = new Map()
+
+    if (period === 'day') {
+      let cursor = startOfDay(start)
+      while (cursor <= end) {
+        buckets.set(toInputDate(cursor), 0)
+        cursor = addDays(cursor, 1)
+      }
+      filtered.forEach((sale) => {
+        const key = toInputDate(sale.date)
+        buckets.set(key, (buckets.get(key) || 0) + sale.total)
+      })
+    } else if (period === 'week') {
+      filtered.forEach((sale) => {
+        const key = weekKey(sale.date)
+        buckets.set(key, (buckets.get(key) || 0) + sale.total)
+      })
+    } else {
+      filtered.forEach((sale) => {
+        const key = monthKey(sale.date)
+        buckets.set(key, (buckets.get(key) || 0) + sale.total)
+      })
+    }
+
+    const points = [...buckets.entries()]
+      .sort(([a], [b]) => (a > b ? 1 : -1))
+      .map(([key, total]) => ({ key, total }))
+
+    res.json(points)
+  }),
+)
+
+router.get(
+  '/alerts',
+  asyncHandler(async (_req, res) => {
+    const now = new Date()
+    const [products, invoices, repairs] = await Promise.all([listProducts(), listInvoices(), listRepairs()])
+
+    const lowStock = products
+      .filter((product) => stockStatus(product) === 'low')
+      .map((product) => ({
+        id: `low-${product.id}`,
+        type: 'lowStock',
+        href: '/stock',
+        payload: { name: product.name, qty: product.quantity },
+      }))
+
+    const outOfStock = products
+      .filter((product) => stockStatus(product) === 'out')
+      .map((product) => ({
+        id: `out-${product.id}`,
+        type: 'outOfStock',
+        href: '/stock',
+        payload: { name: product.name },
+      }))
+
+    const limit = addDays(now, 7)
+    const dueInvoices = invoices
+      .filter((invoice) => remainingDebt(invoice) > 0 && new Date(invoice.dueDate) <= limit)
+      .map((invoice) => ({
+        id: `inv-${invoice.id}`,
+        type: 'invoiceDue',
+        href: '/purchases',
+        payload: { supplier: invoice.supplierName, date: invoice.dueDate, ref: invoice.reference },
+      }))
+
+    const readyDevices = repairs
+      .filter((repair) => repair.status === 'ready')
+      .map((repair) => ({
+        id: `ready-${repair.id}`,
+        type: 'deviceReady',
+        href: '/repairs',
+        payload: { device: repair.device, client: repair.clientName },
+      }))
+
+    res.json([...outOfStock, ...lowStock, ...dueInvoices, ...readyDevices])
+  }),
+)
+
+export default router

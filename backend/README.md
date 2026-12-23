@@ -1,0 +1,38 @@
+# PhoneShop — Backend
+
+API Express pour la gestion d'une boutique de téléphonie (stock, ventes, réparations, clients, fournisseurs, achats, dépenses, factures, statistiques).
+
+## Prérequis
+
+- Node.js
+- MongoDB en cours d'exécution sur `mongodb://127.0.0.1:27017`
+
+## Démarrage
+
+```bash
+cd backend
+npm install
+npm run dev
+```
+
+L'API écoute sur `http://localhost:4000`.
+La base utilisée est `phoneshop`.
+
+Compte de démonstration : `admin` / `admin123`
+
+## Scripts
+
+- `npm run dev` : serveur avec rechargement
+- `npm start` : serveur
+- `npm run seed` : réinitialise MongoDB avec les données de démonstration
+
+## Principales routes
+
+- `POST /api/auth/login`
+- `GET /api/dashboard/stats`
+- `GET /api/products`, `/api/stock`, `/api/sales`, `/api/repairs`
+- `GET /api/clients`, `/api/suppliers`, `/api/purchases`, `/api/expenses`
+- `GET /api/invoices`, `/api/notifications`, `/api/search?q=`
+- `GET /api/reports/summary`, `/api/settings`
+
+Toutes les routes sauf `/api/health` et `/api/auth/login` demandent `Authorization: Bearer <token>`.

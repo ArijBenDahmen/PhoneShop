@@ -1,0 +1,32 @@
+export const invoices = [
+  {
+    id: 'f1',
+    reference: 'FA-2026-0041',
+    supplierId: 's1',
+    supplierName: 'Tunisie Telecom Distribution',
+    amount: 8450,
+    paid: 4000,
+    dueDate: '2026-12-28',
+    status: 'partial',
+  },
+  {
+    id: 'f2',
+    reference: 'FA-2026-0039',
+    supplierId: 's3',
+    supplierName: 'Accessoires Plus',
+    amount: 980.5,
+    paid: 0,
+    dueDate: '2026-12-26',
+    status: 'unpaid',
+  },
+  {
+    id: 'f3',
+    reference: 'FA-2026-0038',
+    supplierId: 's4',
+    supplierName: 'Electro Medina',
+    amount: 2340,
+    paid: 1000,
+    dueDate: '2026-12-20',
+    status: 'partial',
+  },
+]

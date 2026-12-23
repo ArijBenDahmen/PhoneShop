@@ -1,0 +1,84 @@
+import { useTranslation } from 'react-i18next'
+import {
+  Banknote,
+  Boxes,
+  CircleDollarSign,
+  Package,
+  Receipt,
+  ShoppingCart,
+  TriangleAlert,
+  Wallet,
+  Wrench,
+} from 'lucide-react'
+import PageHeader from '../../components/ui/PageHeader'
+import StatCard from '../../components/ui/StatCard'
+import Skeleton from '../../components/ui/Skeleton'
+import Button from '../../components/ui/Button'
+import { useAsync } from '../../hooks/useAsync'
+import { getDashboardAlerts, getDashboardStats } from '../../services/dashboardService'
+import { getRecentRepairs } from '../../services/repairService'
+import { getRecentSales } from '../../services/saleService'
+import { formatCurrency, formatNumber } from '../../utils/format'
+import QuickActions from './QuickActions'
+import SalesChart from './SalesChart'
+import RecentSales from './RecentSales'
+import RecentRepairs from './RecentRepairs'
+import AlertsPanel from './AlertsPanel'
+
+export default function DashboardPage() {
+  const { t, i18n } = useTranslation()
+  const statsQuery = useAsync(() => getDashboardStats(), [])
+  const salesQuery = useAsync(() => getRecentSales(6), [])
+  const repairsQuery = useAsync(() => getRecentRepairs(6), [])
+  const alertsQuery = useAsync(() => getDashboardAlerts(), [])
+
+  const stats = statsQuery.data
+  const money = (value) => formatCurrency(value, i18n.language)
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title={t('dashboard.title')} subtitle={t('dashboard.subtitle')} />
+
+      <QuickActions />
+
+      {statsQuery.error ? (
+        <div className="rounded-2xl border border-line bg-white p-6 text-center">
+          <p className="text-sm text-muted">{t('common.error')}</p>
+          <Button className="mt-3" onClick={statsQuery.reload}>
+            {t('common.retry')}
+          </Button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {statsQuery.loading || !stats
+            ? Array.from({ length: 9 }).map((_, index) => <Skeleton key={index} className="h-24" />)
+            : (
+              <>
+                <StatCard label={t('dashboard.salesToday')} value={money(stats.salesToday)} icon={ShoppingCart} />
+                <StatCard label={t('dashboard.salesMonth')} value={money(stats.salesMonth)} icon={CircleDollarSign} tone="navy" />
+                <StatCard label={t('dashboard.collections')} value={money(stats.collections)} icon={Banknote} tone="success" />
+                <StatCard label={t('dashboard.expenses')} value={money(stats.expenses)} icon={Wallet} tone="warning" />
+                <StatCard label={t('dashboard.estimatedProfit')} value={money(stats.estimatedProfit)} icon={Receipt} tone="info" />
+                <StatCard label={t('dashboard.productsCount')} value={formatNumber(stats.productsCount, i18n.language)} icon={Package} />
+                <StatCard label={t('dashboard.lowStock')} value={formatNumber(stats.lowStock, i18n.language)} icon={TriangleAlert} tone="warning" />
+                <StatCard label={t('dashboard.repairsInProgress')} value={formatNumber(stats.repairsInProgress, i18n.language)} icon={Wrench} tone="info" />
+                <StatCard label={t('dashboard.supplierDebts')} value={money(stats.supplierDebts)} icon={Boxes} tone="danger" />
+              </>
+            )}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <div className="xl:col-span-2">
+          <SalesChart />
+        </div>
+        <AlertsPanel alerts={alertsQuery.data} loading={alertsQuery.loading} />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <RecentSales sales={salesQuery.data} loading={salesQuery.loading} />
+        <RecentRepairs repairs={repairsQuery.data} loading={repairsQuery.loading} />
+      </div>
+    </div>
+  )
+}

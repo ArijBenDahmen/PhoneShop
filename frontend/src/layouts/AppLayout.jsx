@@ -1,40 +1,31 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
+import DemoBanner from '../components/DemoBanner'
+import BottomNav from './BottomNav'
 import Header from './Header'
 import Sidebar from './Sidebar'
 
 export default function AppLayout() {
-  const [collapsed, setCollapsed] = useState(() => window.innerWidth < 1024)
   const [mobileOpen, setMobileOpen] = useState(false)
 
-  useEffect(() => {
-    const onResize = () => {
-      if (window.innerWidth >= 1024) {
-        setCollapsed(false)
-        setMobileOpen(false)
-      } else if (window.innerWidth >= 768) {
-        setCollapsed(true)
-        setMobileOpen(false)
-      }
-    }
-    onResize()
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [])
-
   return (
-    <div className="flex min-h-screen bg-canvas">
-      <Sidebar
-        collapsed={collapsed}
-        mobileOpen={mobileOpen}
-        onCloseMobile={() => setMobileOpen(false)}
-        onToggleCollapse={() => setCollapsed((value) => !value)}
-      />
+    <div className="flex min-h-screen gap-4 p-3 pb-24 lg:p-4 lg:pb-4">
+      <div className="no-print">
+        <Sidebar mobileOpen={mobileOpen} onCloseMobile={() => setMobileOpen(false)} />
+      </div>
       <div className="flex min-w-0 flex-1 flex-col">
-        <Header onOpenMobile={() => setMobileOpen(true)} />
-        <main className="flex-1 px-4 py-5 lg:px-6">
+        <div className="no-print">
+          <Header onOpenMobile={() => setMobileOpen(true)} />
+        </div>
+        <div className="px-1 pt-3 lg:px-2">
+          <DemoBanner />
+        </div>
+        <main className="flex-1 px-1 py-4 lg:px-2">
           <Outlet />
         </main>
+      </div>
+      <div className="no-print">
+        <BottomNav />
       </div>
     </div>
   )

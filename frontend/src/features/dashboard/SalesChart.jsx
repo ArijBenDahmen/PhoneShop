@@ -52,11 +52,11 @@ export default function SalesChart() {
   const hasValues = chartData.some((point) => point.total > 0)
 
   return (
-    <section className="rounded-2xl border border-line bg-white p-4 shadow-sm lg:p-5">
+    <section className="rounded-[28px] border border-white/70 bg-surface/90 p-4 shadow-[0_16px_40px_rgba(28,20,16,0.05)] lg:p-5">
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <h2 className="text-base font-semibold text-ink">{t('dashboard.salesChart')}</h2>
+        <h2 className="font-display text-lg font-bold text-ink">{t('dashboard.salesChart')}</h2>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-          <div className="flex rounded-lg border border-line p-1">
+          <div className="flex rounded-2xl border border-line bg-white/70 p-1">
             {['day', 'week', 'month'].map((value) => (
               <Button
                 key={value}
@@ -74,7 +74,7 @@ export default function SalesChart() {
               type="date"
               value={from}
               onChange={(event) => setFrom(event.target.value)}
-              className="mt-1 block h-10 rounded-lg border border-line px-2 text-sm text-ink"
+              className="mt-1 block h-10 rounded-2xl border border-line bg-white/80 px-2 text-sm text-ink"
             />
           </label>
           <label className="text-xs text-muted">
@@ -83,7 +83,7 @@ export default function SalesChart() {
               type="date"
               value={to}
               onChange={(event) => setTo(event.target.value)}
-              className="mt-1 block h-10 rounded-lg border border-line px-2 text-sm text-ink"
+              className="mt-1 block h-10 rounded-2xl border border-line bg-white/80 px-2 text-sm text-ink"
             />
           </label>
         </div>
@@ -99,20 +99,20 @@ export default function SalesChart() {
             <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#2563EB" stopOpacity={0.28} />
-                  <stop offset="95%" stopColor="#2563EB" stopOpacity={0.02} />
+                  <stop offset="5%" stopColor="#C4512C" stopOpacity={0.28} />
+                  <stop offset="95%" stopColor="#C4512C" stopOpacity={0.02} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-              <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#6B7280' }} />
-              <YAxis tick={{ fontSize: 12, fill: '#6B7280' }} width={70} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#E2D3BF" />
+              <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#7A6A5C' }} />
+              <YAxis tick={{ fontSize: 12, fill: '#7A6A5C' }} width={70} />
               <Tooltip
                 formatter={(value) => [formatCurrency(value, i18n.language), t('dashboard.salesChart')]}
               />
               <Area
                 type="monotone"
                 dataKey="total"
-                stroke="#2563EB"
+                stroke="#C4512C"
                 fill="url(#salesFill)"
                 strokeWidth={2}
               />

@@ -42,7 +42,7 @@ export default function DashboardPage() {
       <QuickActions />
 
       {statsQuery.error ? (
-        <div className="rounded-2xl border border-line bg-white p-6 text-center">
+        <div className="rounded-[28px] border border-white/70 bg-surface p-6 text-center">
           <p className="text-sm text-muted">{t('common.error')}</p>
           <Button className="mt-3" onClick={statsQuery.reload}>
             {t('common.retry')}

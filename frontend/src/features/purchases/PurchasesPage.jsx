@@ -33,11 +33,13 @@ export default function PurchasesPage() {
   const rows = filterRows(data, query, ['reference', 'supplierName', 'status'])
 
   useEffect(() => {
-    Promise.all([getSuppliers(), getProducts()]).then(([supplierList, productList]) => {
-      setSuppliers(supplierList)
-      setProducts(productList)
-    })
-  }, [])
+    Promise.all([getSuppliers(), getProducts()])
+      .then(([supplierList, productList]) => {
+        setSuppliers(supplierList)
+        setProducts(productList.filter((product) => product.active !== false))
+      })
+      .catch((err) => toast.error(getApiErrorMessage(err, t('common.error'))))
+  }, [t])
 
   const onCreate = async () => {
     try {
@@ -100,6 +102,14 @@ export default function PurchasesPage() {
         actions={
           <Button
             onClick={() => {
+              if (!suppliers.length) {
+                toast.error(t('crud.needSupplier'))
+                return
+              }
+              if (!products.length) {
+                toast.error(t('crud.needProduct'))
+                return
+              }
               setSupplierId(suppliers[0]?.id || '')
               setDueDate('')
               setItems([{ productId: products[0]?.id || '', qty: 1 }])
@@ -117,7 +127,7 @@ export default function PurchasesPage() {
       {loading ? (
         <Skeleton className="h-64 w-full" />
       ) : error ? (
-        <div className="rounded-2xl border border-line bg-white p-6 text-center">
+        <div className="rounded-[28px] border border-white/70 bg-surface p-6 text-center">
           <p className="text-sm text-muted">{t('common.error')}</p>
           <Button className="mt-3" onClick={reload}>{t('common.retry')}</Button>
         </div>

@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Eye, EyeOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../app/AuthContext'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
@@ -20,7 +20,7 @@ export default function LoginPage() {
   const schema = useMemo(
     () =>
       z.object({
-        username: z.string().min(1, t('auth.requiredUsername')),
+        name: z.string().min(1, t('auth.requiredName')),
         password: z.string().min(1, t('auth.requiredPassword')),
       }),
     [t],
@@ -32,13 +32,13 @@ export default function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { username: '', password: '' },
+    defaultValues: { name: '', password: '' },
   })
 
   const onSubmit = async (values) => {
     setFormError('')
     try {
-      await login(values.username, values.password)
+      await login(values.name, values.password)
       const redirectTo = location.state?.from?.pathname || '/'
       navigate(redirectTo, { replace: true })
     } catch {
@@ -47,26 +47,29 @@ export default function LoginPage() {
   }
 
   return (
-    <section className="rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-8">
+    <section className="rounded-[32px] border border-white/70 bg-surface/90 p-6 shadow-[0_20px_50px_rgba(28,20,16,0.08)] sm:p-8">
       <div className="mb-6 hidden justify-end lg:flex">
         <button
           type="button"
-          className="rounded-lg border border-line px-3 py-2 text-sm"
+          className="rounded-2xl border border-line px-3 py-2 text-sm"
           onClick={() => i18n.changeLanguage(i18n.language === 'ar' ? 'fr' : 'ar')}
         >
           {i18n.language === 'ar' ? t('header.french') : t('header.arabic')}
         </button>
       </div>
-      <h2 className="text-2xl font-semibold text-ink">{t('auth.title')}</h2>
+      <h2 className="font-display text-3xl font-bold text-ink">{t('auth.title')}</h2>
       <p className="mt-1 text-sm text-muted">{t('auth.subtitle')}</p>
+      {location.state?.registered ? (
+        <p className="mt-3 rounded-2xl bg-success-soft px-3 py-2 text-sm text-success">{t('auth.signupSuccess')}</p>
+      ) : null}
 
       <form className="mt-6 space-y-4" onSubmit={handleSubmit(onSubmit)} noValidate>
         <Input
-          label={t('auth.username')}
-          placeholder={t('auth.usernamePlaceholder')}
+          label={t('auth.name')}
+          placeholder={t('auth.namePlaceholder')}
           autoComplete="username"
-          error={errors.username?.message}
-          {...register('username')}
+          error={errors.name?.message}
+          {...register('name')}
         />
         <Input
           label={t('auth.password')}
@@ -88,7 +91,7 @@ export default function LoginPage() {
         />
 
         {formError ? (
-          <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">{formError}</p>
+          <p className="rounded-2xl bg-danger-soft px-3 py-2 text-sm text-danger">{formError}</p>
         ) : null}
 
         <Button type="submit" className="w-full" disabled={isSubmitting}>
@@ -96,7 +99,13 @@ export default function LoginPage() {
         </Button>
       </form>
 
-      <p className="mt-5 text-center text-xs text-muted lg:hidden">{t('auth.demoHint')}</p>
+      <p className="mt-5 text-center text-sm text-muted">
+        {t('auth.noAccount')}{' '}
+        <Link to="/signup" className="font-medium text-primary">
+          {t('auth.goSignup')}
+        </Link>
+      </p>
+      <p className="mt-3 text-center text-xs text-muted">{t('auth.demoHint')}</p>
     </section>
   )
 }

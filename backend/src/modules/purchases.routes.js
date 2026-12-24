@@ -1,12 +1,14 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { Invoice, Product, Purchase, StockMovement } from '../db/models.js'
-import { getProductRow, getPurchaseById, getSupplierRow, listPurchases } from '../db/queries.js'
+import { Invoice, Product, Purchase } from '../db/models.js'
+import { getProductRow, getPurchaseById, getSupplierRow, listPurchases, nextStoreReference } from '../db/queries.js'
 import { validate } from '../middleware/validate.js'
 import { asyncHandler, badRequest, notFound } from '../utils/http.js'
-import { createId, nextReference } from '../utils/ids.js'
+import { createId } from '../utils/ids.js'
 import { nowIso } from '../utils/dates.js'
 import { paymentStatus, roundTnd } from '../utils/money.js'
+import { applyStockChange } from '../utils/stock.js'
+import { tenantFilter, withStore } from '../tenant.js'
 
 const router = Router()
 
@@ -50,6 +52,10 @@ router.post(
     for (const item of req.body.items) {
       const product = await getProductRow(item.productId)
       if (!product) throw notFound(`Produit introuvable: ${item.productId}`)
+      if (product.active === false) throw badRequest(`Produit désactivé: ${product.name}`, 'PRODUCT_INACTIVE')
+      if (product.imei && product.quantity + item.qty > 1) {
+        throw badRequest(`Un produit IMEI ne peut pas dépasser une unité: ${product.name}`, 'IMEI_QUANTITY')
+      }
       preparedItems.push({
         product,
         qty: item.qty,
@@ -61,12 +67,12 @@ router.post(
     const paid = roundTnd(req.body.paid ?? 0)
     const id = createId('a')
     const invoiceId = createId('f')
-    const reference = nextReference('AC', await Purchase.countDocuments())
-    const invoiceRef = nextReference('FA', await Invoice.countDocuments())
+    const reference = await nextStoreReference(Purchase, 'AC')
+    const invoiceRef = await nextStoreReference(Invoice, 'FA')
     const stamp = nowIso()
     const status = paymentStatus(amount, paid)
 
-    await Purchase.create({
+    await Purchase.create(withStore({
       _id: id,
       reference,
       supplierId: supplier?._id || null,
@@ -83,24 +89,22 @@ router.post(
         qty: item.qty,
         price: item.price,
       })),
-    })
+    }))
 
     for (const item of preparedItems) {
-      await Product.findByIdAndUpdate(item.product._id, {
-        $inc: { quantity: item.qty },
-        purchasePrice: item.price,
-      })
-      await StockMovement.create({
-        _id: createId('mv'),
-        productId: item.product._id,
+      const fresh = await getProductRow(item.product._id)
+      await applyStockChange({
+        product: fresh,
+        delta: item.qty,
         type: 'in',
-        quantity: item.qty,
         reason: 'purchase',
-        reference,
+        documentRef: reference,
+        source: 'purchase',
       })
+      await Product.findByIdAndUpdate(item.product._id, { purchasePrice: item.price })
     }
 
-    await Invoice.create({
+    await Invoice.create(withStore({
       _id: invoiceId,
       reference: invoiceRef,
       purchaseId: id,
@@ -110,7 +114,7 @@ router.post(
       paid,
       dueDate: req.body.dueDate || null,
       status,
-    })
+    }))
 
     res.status(201).json(await getPurchaseById(id))
   }),
@@ -125,7 +129,7 @@ router.patch(
     const paid = roundTnd(req.body.paid)
     const status = paymentStatus(purchase.amount, paid)
     await Purchase.findByIdAndUpdate(purchase.id, { paid, status })
-    await Invoice.updateMany({ purchaseId: purchase.id }, { paid, status })
+    await Invoice.updateMany(tenantFilter({ purchaseId: purchase.id }), { paid, status })
     res.json(await getPurchaseById(purchase.id))
   }),
 )

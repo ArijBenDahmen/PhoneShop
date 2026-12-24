@@ -33,8 +33,8 @@ export default function AlertsPanel({ alerts, loading }) {
   }
 
   return (
-    <section className="rounded-2xl border border-line bg-white p-4 shadow-sm lg:p-5">
-      <h2 className="mb-4 text-base font-semibold text-ink">{t('dashboard.alerts')}</h2>
+    <section className="rounded-[28px] border border-white/70 bg-surface/90 p-4 shadow-[0_16px_40px_rgba(28,20,16,0.05)] lg:p-5">
+      <h2 className="font-display mb-4 text-lg font-bold text-ink">{t('dashboard.alerts')}</h2>
       {loading ? (
         <div className="space-y-2">
           <Skeleton className="h-14 w-full" />

@@ -5,7 +5,7 @@ const tones = {
   warning: 'bg-warning-soft text-warning',
   danger: 'bg-danger-soft text-danger',
   info: 'bg-info-soft text-info',
-  neutral: 'bg-slate-100 text-slate-600',
+  neutral: 'bg-white text-muted',
   primary: 'bg-primary-soft text-primary',
 }
 
@@ -21,6 +21,9 @@ export const statusTone = {
   low: 'warning',
   out: 'danger',
   ok: 'success',
+  normal: 'success',
+  inactive: 'neutral',
+  active: 'success',
 }
 
 export default function Badge({ children, tone = 'neutral', className }) {

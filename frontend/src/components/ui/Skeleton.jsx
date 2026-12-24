@@ -1,5 +1,5 @@
 import { cn } from '../../utils/cn'
 
 export default function Skeleton({ className }) {
-  return <div className={cn('animate-pulse rounded-lg bg-slate-200/80', className)} />
+  return <div className={cn('animate-pulse rounded-2xl bg-white/50', className)} />
 }

@@ -26,9 +26,9 @@ export default function RecentRepairs({ repairs, loading }) {
   ]
 
   return (
-    <section className="rounded-2xl border border-line bg-white p-4 shadow-sm lg:p-5">
+    <section className="rounded-[28px] border border-white/70 bg-surface/90 p-4 shadow-[0_16px_40px_rgba(28,20,16,0.05)] lg:p-5">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-ink">{t('dashboard.recentRepairs')}</h2>
+        <h2 className="font-display text-lg font-bold text-ink">{t('dashboard.recentRepairs')}</h2>
         <Link to="/repairs" className="text-sm font-medium text-primary">
           {t('dashboard.viewAll')}
         </Link>

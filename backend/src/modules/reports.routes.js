@@ -22,7 +22,7 @@ router.get(
       listProducts(),
       listInvoices(),
     ])
-    const sales = allSales.filter((sale) => isSameMonth(sale.date, now))
+    const sales = allSales.filter((sale) => !sale.cancelled && isSameMonth(sale.date, now))
     const expenses = allExpenses.filter((expense) => isSameMonth(expense.date, now))
     const purchases = allPurchases.filter((purchase) => isSameMonth(purchase.date, now))
     const repairs = allRepairs.filter((repair) => isSameMonth(repair.date, now))
@@ -40,7 +40,7 @@ router.get(
       expensesTotal,
       estimatedProfit: estimatedProfit({ salesTotal, costTotal, expensesTotal }),
       repairsCount: repairs.length,
-      lowStock: products.filter((product) => stockStatus(product) !== 'ok').length,
+      lowStock: products.filter((product) => stockStatus(product) === 'low').length,
       supplierDebts: sumBy(invoices, remainingDebt),
     })
   }),

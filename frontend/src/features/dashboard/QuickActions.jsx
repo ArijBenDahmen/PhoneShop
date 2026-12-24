@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { PackagePlus, ShoppingCart, Wallet, Wrench } from 'lucide-react'
 
 const actions = [
-  { to: '/sales', key: 'newSale', icon: ShoppingCart },
+  { to: '/pos', key: 'newSale', icon: ShoppingCart },
   { to: '/products', key: 'addProduct', icon: PackagePlus },
   { to: '/repairs', key: 'newRepair', icon: Wrench },
   { to: '/expenses', key: 'recordExpense', icon: Wallet },
@@ -22,7 +22,7 @@ export default function QuickActions() {
             <Link
               key={action.key}
               to={action.to}
-              className="flex items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3 shadow-sm transition-colors hover:border-primary hover:bg-primary-soft"
+              className="flex items-center gap-3 rounded-[24px] border border-white/70 bg-surface px-4 py-3 shadow-[0_12px_30px_rgba(28,20,16,0.05)] transition-colors hover:border-primary hover:bg-primary-soft"
             >
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft text-primary">
                 <Icon size={18} />

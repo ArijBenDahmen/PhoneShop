@@ -10,6 +10,11 @@ export async function getClientById(id) {
   return data
 }
 
+export async function getClientSheet(id) {
+  const { data } = await api.get(`/clients/${id}/sheet`)
+  return data
+}
+
 export async function createClient(payload) {
   const { data } = await api.post('/clients', payload)
   return data

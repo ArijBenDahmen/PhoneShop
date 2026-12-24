@@ -1,25 +1,19 @@
 import { NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ChevronsLeft, ChevronsRight, Smartphone, X } from 'lucide-react'
+import { Smartphone, X } from 'lucide-react'
 import { navItems } from './navItems'
 import { cn } from '../utils/cn'
+import { useAuth } from '../app/AuthContext'
 
-export default function Sidebar({ collapsed, mobileOpen, onCloseMobile, onToggleCollapse }) {
-  const { t, i18n } = useTranslation()
-  const isRtl = i18n.language === 'ar'
-  const CollapseIcon = collapsed
-    ? isRtl
-      ? ChevronsLeft
-      : ChevronsRight
-    : isRtl
-      ? ChevronsRight
-      : ChevronsLeft
+export default function Sidebar({ mobileOpen, onCloseMobile }) {
+  const { t } = useTranslation()
+  const { user } = useAuth()
 
   return (
     <>
       <div
         className={cn(
-          'fixed inset-0 z-30 bg-navy/40 transition-opacity md:hidden',
+          'fixed inset-0 z-30 bg-navy/40 transition-opacity lg:hidden',
           mobileOpen ? 'opacity-100' : 'pointer-events-none opacity-0',
         )}
         onClick={onCloseMobile}
@@ -27,28 +21,24 @@ export default function Sidebar({ collapsed, mobileOpen, onCloseMobile, onToggle
 
       <aside
         className={cn(
-          'fixed inset-y-0 start-0 z-40 flex w-72 flex-col bg-navy text-white transition-all duration-200',
-          'md:static md:translate-x-0',
-          collapsed ? 'md:w-20' : 'md:w-64',
-          'lg:w-64',
-          mobileOpen
-            ? 'translate-x-0'
-            : 'max-md:ltr:-translate-x-full max-md:rtl:translate-x-full',
+          'fixed inset-y-3 start-3 z-40 flex w-72 flex-col rounded-[32px] bg-navy text-white shadow-[0_24px_60px_rgba(28,20,16,0.28)] transition-transform duration-200',
+          'lg:static lg:translate-x-0',
+          mobileOpen ? 'translate-x-0' : 'max-lg:ltr:-translate-x-[120%] max-lg:rtl:translate-x-[120%]',
         )}
       >
-        <div className="flex h-16 items-center justify-between gap-2 px-4">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary">
+        <div className="flex items-start justify-between gap-2 px-5 pb-4 pt-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary">
               <Smartphone size={18} />
             </span>
-            <div className={cn('min-w-0', collapsed ? 'md:hidden lg:block' : '')}>
-              <p className="truncate text-sm font-semibold">{t('app.name')}</p>
-              <p className="truncate text-xs text-slate-300">{t('app.location')}</p>
+            <div className="min-w-0">
+              <p className="font-display truncate text-lg font-bold">{t('app.name')}</p>
+              <p className="truncate text-xs text-white/60">{user?.storeName || t('app.location')}</p>
             </div>
           </div>
           <button
             type="button"
-            className="rounded-lg p-2 text-slate-200 hover:bg-white/10 md:hidden"
+            className="rounded-xl p-2 text-white/80 hover:bg-white/10 lg:hidden"
             onClick={onCloseMobile}
             aria-label={t('nav.closeMenu')}
           >
@@ -67,31 +57,17 @@ export default function Sidebar({ collapsed, mobileOpen, onCloseMobile, onToggle
                 onClick={onCloseMobile}
                 className={({ isActive }) =>
                   cn(
-                    'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors',
-                    isActive ? 'bg-primary text-white' : 'text-slate-200 hover:bg-white/10',
-                    collapsed ? 'md:justify-center lg:justify-start' : '',
+                    'flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm transition-colors',
+                    isActive ? 'bg-primary text-white' : 'text-white/75 hover:bg-white/10 hover:text-white',
                   )
                 }
-                title={t(`nav.${item.key}`)}
               >
                 <Icon size={18} className="shrink-0" />
-                <span className={cn(collapsed ? 'md:hidden lg:inline' : '')}>{t(`nav.${item.key}`)}</span>
+                <span>{t(`nav.${item.key}`)}</span>
               </NavLink>
             )
           })}
         </nav>
-
-        <div className="hidden border-t border-white/10 p-3 md:block lg:hidden">
-          <button
-            type="button"
-            className="flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm text-slate-200 hover:bg-white/10"
-            onClick={onToggleCollapse}
-            aria-label={collapsed ? t('nav.expand') : t('nav.collapse')}
-          >
-            <CollapseIcon size={18} />
-            {!collapsed ? <span>{t('nav.collapse')}</span> : null}
-          </button>
-        </div>
       </aside>
     </>
   )

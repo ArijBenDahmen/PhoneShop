@@ -4,6 +4,7 @@ import helmet from 'helmet'
 import morgan from 'morgan'
 import { config } from './config.js'
 import { requireAuth } from './middleware/auth.js'
+import { attachTenant } from './middleware/tenant.js'
 import { errorHandler } from './middleware/errorHandler.js'
 import authRoutes from './modules/auth.routes.js'
 import productRoutes from './modules/products.routes.js'
@@ -20,6 +21,7 @@ import searchRoutes from './modules/search.routes.js'
 import dashboardRoutes from './modules/dashboard.routes.js'
 import reportRoutes from './modules/reports.routes.js'
 import settingRoutes from './modules/settings.routes.js'
+import userRoutes from './modules/users.routes.js'
 
 export function createApp() {
   const app = express()
@@ -39,20 +41,21 @@ export function createApp() {
   })
 
   app.use('/api/auth', authRoutes)
-  app.use('/api/products', requireAuth, productRoutes)
-  app.use('/api/stock', requireAuth, stockRoutes)
-  app.use('/api/clients', requireAuth, clientRoutes)
-  app.use('/api/suppliers', requireAuth, supplierRoutes)
-  app.use('/api/sales', requireAuth, saleRoutes)
-  app.use('/api/repairs', requireAuth, repairRoutes)
-  app.use('/api/purchases', requireAuth, purchaseRoutes)
-  app.use('/api/invoices', requireAuth, invoiceRoutes)
-  app.use('/api/expenses', requireAuth, expenseRoutes)
-  app.use('/api/notifications', requireAuth, notificationRoutes)
-  app.use('/api/search', requireAuth, searchRoutes)
-  app.use('/api/dashboard', requireAuth, dashboardRoutes)
-  app.use('/api/reports', requireAuth, reportRoutes)
-  app.use('/api/settings', requireAuth, settingRoutes)
+  app.use('/api/products', requireAuth, attachTenant, productRoutes)
+  app.use('/api/stock', requireAuth, attachTenant, stockRoutes)
+  app.use('/api/clients', requireAuth, attachTenant, clientRoutes)
+  app.use('/api/suppliers', requireAuth, attachTenant, supplierRoutes)
+  app.use('/api/sales', requireAuth, attachTenant, saleRoutes)
+  app.use('/api/repairs', requireAuth, attachTenant, repairRoutes)
+  app.use('/api/purchases', requireAuth, attachTenant, purchaseRoutes)
+  app.use('/api/invoices', requireAuth, attachTenant, invoiceRoutes)
+  app.use('/api/expenses', requireAuth, attachTenant, expenseRoutes)
+  app.use('/api/notifications', requireAuth, attachTenant, notificationRoutes)
+  app.use('/api/search', requireAuth, attachTenant, searchRoutes)
+  app.use('/api/dashboard', requireAuth, attachTenant, dashboardRoutes)
+  app.use('/api/reports', requireAuth, attachTenant, reportRoutes)
+  app.use('/api/settings', requireAuth, attachTenant, settingRoutes)
+  app.use('/api/users', requireAuth, attachTenant, userRoutes)
 
   app.use((_req, res) => {
     res.status(404).json({ message: 'Route introuvable', code: 'NOT_FOUND' })

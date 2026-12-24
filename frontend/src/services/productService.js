@@ -25,6 +25,26 @@ export async function deleteProduct(id) {
   return data
 }
 
+export async function deactivateProduct(id) {
+  const { data } = await api.patch(`/products/${id}/deactivate`)
+  return data
+}
+
+export async function activateProduct(id) {
+  const { data } = await api.patch(`/products/${id}/activate`)
+  return data
+}
+
+export async function getProductSheet(id) {
+  const { data } = await api.get(`/products/${id}/sheet`)
+  return data
+}
+
+export async function getProductHistory(id) {
+  const { data } = await api.get(`/products/${id}/history`)
+  return data
+}
+
 export async function getLowStockProducts() {
   const { data } = await api.get('/products/low-stock')
   return data

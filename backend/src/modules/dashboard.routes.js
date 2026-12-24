@@ -27,8 +27,9 @@ router.get(
       listInvoices(),
     ])
 
-    const salesToday = sales.filter((sale) => isSameDay(sale.date, now))
-    const salesMonth = sales.filter((sale) => isSameMonth(sale.date, now))
+    const activeSales = sales.filter((sale) => !sale.cancelled)
+    const salesToday = activeSales.filter((sale) => isSameDay(sale.date, now))
+    const salesMonth = activeSales.filter((sale) => isSameMonth(sale.date, now))
     const expensesMonth = expenses.filter((expense) => isSameMonth(expense.date, now))
 
     const salesTodayTotal = sumBy(salesToday, (sale) => sale.total)
@@ -61,7 +62,7 @@ router.get(
     const period = req.query.period || 'day'
     const start = req.query.from ? startOfDay(req.query.from) : addDays(new Date(), -13)
     const end = req.query.to ? endOfDay(req.query.to) : endOfDay(new Date())
-    const filtered = (await listSales()).filter((sale) => inRange(sale.date, start, end))
+    const filtered = (await listSales()).filter((sale) => !sale.cancelled && inRange(sale.date, start, end))
     const buckets = new Map()
 
     if (period === 'day') {

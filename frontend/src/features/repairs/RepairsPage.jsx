@@ -50,8 +50,10 @@ export default function RepairsPage() {
   })
 
   useEffect(() => {
-    getClients().then(setClients)
-  }, [])
+    getClients()
+      .then(setClients)
+      .catch((err) => toast.error(getApiErrorMessage(err, t('common.error'))))
+  }, [t])
 
   const onSubmit = async (values) => {
     try {
@@ -113,6 +115,10 @@ export default function RepairsPage() {
         actions={
           <Button
             onClick={() => {
+              if (!clients.length) {
+                toast.error(t('crud.needClient'))
+                return
+              }
               setEditing(null)
               reset({ clientId: clients[0]?.id || '', device: '', issue: '', status: 'pending', estimatedCost: 0 })
               setOpen(true)
@@ -129,7 +135,7 @@ export default function RepairsPage() {
       {loading ? (
         <Skeleton className="h-64 w-full" />
       ) : error ? (
-        <div className="rounded-2xl border border-line bg-white p-6 text-center">
+        <div className="rounded-[28px] border border-white/70 bg-surface p-6 text-center">
           <p className="text-sm text-muted">{t('common.error')}</p>
           <Button className="mt-3" onClick={reload}>{t('common.retry')}</Button>
         </div>

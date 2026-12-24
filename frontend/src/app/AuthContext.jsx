@@ -10,14 +10,22 @@ export function AuthProvider({ children }) {
     () => ({
       user: session?.user || null,
       isAuthenticated: Boolean(session?.token),
-      async login(username, password) {
-        const next = await loginRequest(username, password)
+      async login(name, password) {
+        const next = await loginRequest(name, password)
         setSession(next)
         return next
       },
       logout() {
         logoutRequest()
         setSession(null)
+      },
+      updateUser(patch) {
+        setSession((current) => {
+          if (!current) return current
+          const next = { ...current, user: { ...current.user, ...patch } }
+          localStorage.setItem('phoneshop.session', JSON.stringify(next))
+          return next
+        })
       },
     }),
     [session],

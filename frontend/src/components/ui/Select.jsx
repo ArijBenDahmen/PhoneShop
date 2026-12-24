@@ -9,7 +9,7 @@ export default function Select({ label, error, className, id, children, ...props
       <select
         id={selectId}
         className={cn(
-          'h-11 w-full rounded-lg border bg-white px-3 text-sm text-ink outline-none transition-colors',
+          'h-12 w-full rounded-2xl border bg-white/80 px-4 text-sm text-ink outline-none transition-colors',
           error ? 'border-danger focus:border-danger' : 'border-line focus:border-primary',
           className,
         )}

@@ -7,6 +7,7 @@ export default function Input({
   className,
   id,
   endAdornment,
+  ref,
   ...props
 }) {
   const inputId = id || props.name
@@ -16,9 +17,10 @@ export default function Input({
       {label ? <span className="text-sm font-medium text-ink">{label}</span> : null}
       <span className="relative block">
         <input
+          ref={ref}
           id={inputId}
           className={cn(
-            'h-11 w-full rounded-lg border bg-white px-3 text-sm text-ink outline-none transition-colors placeholder:text-slate-400',
+            'h-12 w-full rounded-2xl border bg-white/80 px-4 text-sm text-ink outline-none transition-colors placeholder:text-muted',
             error ? 'border-danger focus:border-danger' : 'border-line focus:border-primary',
             endAdornment ? 'pe-11' : '',
             className,

@@ -2,13 +2,24 @@ import mongoose from 'mongoose'
 
 const stringId = { type: String, required: true }
 
+const storeSchema = new mongoose.Schema(
+  {
+    _id: stringId,
+    name: { type: String, required: true },
+    city: String,
+    phone: String,
+  },
+  { timestamps: true, versionKey: false },
+)
+
 const userSchema = new mongoose.Schema(
   {
     _id: stringId,
+    storeId: { type: String, required: true, index: true },
     username: { type: String, required: true, unique: true },
     passwordHash: { type: String, required: true },
-    name: { type: String, required: true },
-    role: { type: String, default: 'admin' },
+    name: { type: String, required: true, unique: true },
+    role: { type: String, default: 'owner' },
     email: String,
   },
   { timestamps: true, versionKey: false },
@@ -17,14 +28,25 @@ const userSchema = new mongoose.Schema(
 const productSchema = new mongoose.Schema(
   {
     _id: stringId,
-    sku: { type: String, required: true, unique: true },
+    storeId: { type: String, required: true, index: true },
+    sku: { type: String, required: true },
+    reference: { type: String },
+    barcode: { type: String },
+    imei: { type: String },
     name: { type: String, required: true },
     category: { type: String, required: true },
     brand: String,
+    model: String,
+    condition: { type: String, enum: ['new', 'used'], default: 'new' },
+    color: String,
+    capacity: String,
+    warranty: String,
+    purchaseDate: String,
     purchasePrice: { type: Number, default: 0 },
     salePrice: { type: Number, default: 0 },
     quantity: { type: Number, default: 0 },
     minQuantity: { type: Number, default: 0 },
+    active: { type: Boolean, default: true },
   },
   { timestamps: true, versionKey: false },
 )
@@ -32,10 +54,17 @@ const productSchema = new mongoose.Schema(
 const stockMovementSchema = new mongoose.Schema(
   {
     _id: stringId,
+    storeId: { type: String, required: true, index: true },
     productId: { type: String, required: true, index: true },
+    productName: String,
     type: { type: String, required: true },
     quantity: { type: Number, required: true },
-    reason: String,
+    quantityAfter: Number,
+    date: { type: String, required: true },
+    reason: { type: String, required: true },
+    documentRef: String,
+    note: String,
+    source: { type: String, default: 'manual' },
     reference: String,
   },
   { timestamps: { createdAt: true, updatedAt: false }, versionKey: false },
@@ -44,6 +73,7 @@ const stockMovementSchema = new mongoose.Schema(
 const clientSchema = new mongoose.Schema(
   {
     _id: stringId,
+    storeId: { type: String, required: true, index: true },
     name: { type: String, required: true },
     phone: String,
     city: String,
@@ -56,6 +86,7 @@ const clientSchema = new mongoose.Schema(
 const supplierSchema = new mongoose.Schema(
   {
     _id: stringId,
+    storeId: { type: String, required: true, index: true },
     name: { type: String, required: true },
     phone: String,
     city: String,
@@ -71,7 +102,18 @@ const saleItemSchema = new mongoose.Schema(
     name: String,
     qty: Number,
     price: Number,
+    discount: { type: Number, default: 0 },
     cost: Number,
+  },
+  { _id: false },
+)
+
+const salePaymentSchema = new mongoose.Schema(
+  {
+    amount: Number,
+    method: String,
+    date: String,
+    note: String,
   },
   { _id: false },
 )
@@ -79,16 +121,26 @@ const saleItemSchema = new mongoose.Schema(
 const saleSchema = new mongoose.Schema(
   {
     _id: stringId,
-    reference: { type: String, required: true, unique: true },
+    storeId: { type: String, required: true, index: true },
+    reference: { type: String, required: true },
     clientId: String,
-    clientName: { type: String, required: true },
+    clientName: { type: String, default: '' },
     date: { type: String, required: true },
+    subtotal: { type: Number, default: 0 },
+    discount: { type: Number, default: 0 },
     total: { type: Number, required: true },
     cost: { type: Number, required: true },
     paid: { type: Number, default: 0 },
+    amountReceived: { type: Number, default: 0 },
+    changeDue: { type: Number, default: 0 },
+    paymentMethod: { type: String, default: 'cash' },
     status: { type: String, required: true },
     notes: String,
+    cancelled: { type: Boolean, default: false },
+    cancelReason: String,
+    cancelledAt: String,
     items: [saleItemSchema],
+    payments: [salePaymentSchema],
   },
   { timestamps: true, versionKey: false },
 )
@@ -96,7 +148,8 @@ const saleSchema = new mongoose.Schema(
 const repairSchema = new mongoose.Schema(
   {
     _id: stringId,
-    reference: { type: String, required: true, unique: true },
+    storeId: { type: String, required: true, index: true },
+    reference: { type: String, required: true },
     clientId: String,
     clientName: { type: String, required: true },
     device: { type: String, required: true },
@@ -123,7 +176,8 @@ const purchaseItemSchema = new mongoose.Schema(
 const purchaseSchema = new mongoose.Schema(
   {
     _id: stringId,
-    reference: { type: String, required: true, unique: true },
+    storeId: { type: String, required: true, index: true },
+    reference: { type: String, required: true },
     supplierId: String,
     supplierName: { type: String, required: true },
     date: { type: String, required: true },
@@ -140,7 +194,8 @@ const purchaseSchema = new mongoose.Schema(
 const invoiceSchema = new mongoose.Schema(
   {
     _id: stringId,
-    reference: { type: String, required: true, unique: true },
+    storeId: { type: String, required: true, index: true },
+    reference: { type: String, required: true },
     purchaseId: String,
     supplierId: String,
     supplierName: { type: String, required: true },
@@ -155,6 +210,7 @@ const invoiceSchema = new mongoose.Schema(
 const expenseSchema = new mongoose.Schema(
   {
     _id: stringId,
+    storeId: { type: String, required: true, index: true },
     label: { type: String, required: true },
     category: { type: String, required: true },
     amount: { type: Number, required: true },
@@ -167,6 +223,7 @@ const expenseSchema = new mongoose.Schema(
 const notificationSchema = new mongoose.Schema(
   {
     _id: stringId,
+    storeId: { type: String, index: true },
     type: { type: String, required: true },
     read: { type: Boolean, default: false },
     payload: { type: mongoose.Schema.Types.Mixed, default: {} },
@@ -187,6 +244,25 @@ const settingSchema = new mongoose.Schema(
   { versionKey: false },
 )
 
+productSchema.index({ storeId: 1, sku: 1 }, { unique: true })
+productSchema.index(
+  { storeId: 1, reference: 1 },
+  { unique: true, partialFilterExpression: { reference: { $type: 'string', $gt: '' } } },
+)
+productSchema.index(
+  { storeId: 1, barcode: 1 },
+  { unique: true, partialFilterExpression: { barcode: { $type: 'string', $gt: '' } } },
+)
+productSchema.index(
+  { storeId: 1, imei: 1 },
+  { unique: true, partialFilterExpression: { imei: { $type: 'string', $gt: '' } } },
+)
+saleSchema.index({ storeId: 1, reference: 1 }, { unique: true })
+repairSchema.index({ storeId: 1, reference: 1 }, { unique: true })
+purchaseSchema.index({ storeId: 1, reference: 1 }, { unique: true })
+invoiceSchema.index({ storeId: 1, reference: 1 }, { unique: true })
+
+export const Store = mongoose.model('Store', storeSchema)
 export const User = mongoose.model('User', userSchema)
 export const Product = mongoose.model('Product', productSchema)
 export const StockMovement = mongoose.model('StockMovement', stockMovementSchema)

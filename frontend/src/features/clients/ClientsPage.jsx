@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Plus, Users } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Eye, Plus, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import PageHeader from '../../components/ui/PageHeader'
@@ -16,12 +17,13 @@ import RowActions from '../../components/ui/RowActions'
 import { useAsync } from '../../hooks/useAsync'
 import { createClient, deleteClient, getClients, updateClient } from '../../services/clientService'
 import { getApiErrorMessage } from '../../utils/apiError'
+import { formatCurrency } from '../../utils/format'
 import { filterRows } from '../shared/filterRows'
 
 const emptyValues = { name: '', phone: '', city: '', email: '', notes: '' }
 
 export default function ClientsPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { data, loading, error, reload } = useAsync(() => getClients(), [])
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
@@ -84,11 +86,22 @@ export default function ClientsPage() {
   const columns = [
     { key: 'name', label: t('crud.name') },
     { key: 'phone', label: t('crud.phone') },
-    { key: 'city', label: t('crud.city') },
+    { key: 'operations', label: t('clients.operations') },
+    { key: 'total', label: t('clients.total'), render: (row) => formatCurrency(row.total, i18n.language) },
+    { key: 'balance', label: t('clients.balance'), render: (row) => formatCurrency(row.balance, i18n.language) },
     {
       key: 'actions',
       label: t('crud.actions'),
-      render: (row) => <RowActions onEdit={() => openEdit(row)} onDelete={() => setDeleting(row)} />,
+      render: (row) => (
+        <div className="flex justify-end gap-1">
+          <Link to={`/clients/${row.id}`}>
+            <Button variant="ghost" size="icon" aria-label={t('catalog.view')}>
+              <Eye size={16} />
+            </Button>
+          </Link>
+          <RowActions onEdit={() => openEdit(row)} onDelete={() => setDeleting(row)} />
+        </div>
+      ),
     },
   ]
 
@@ -110,7 +123,7 @@ export default function ClientsPage() {
       {loading ? (
         <Skeleton className="h-64 w-full" />
       ) : error ? (
-        <div className="rounded-2xl border border-line bg-white p-6 text-center">
+        <div className="rounded-[28px] border border-white/70 bg-surface p-6 text-center">
           <p className="text-sm text-muted">{t('common.error')}</p>
           <Button className="mt-3" onClick={reload}>{t('common.retry')}</Button>
         </div>

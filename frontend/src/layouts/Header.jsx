@@ -25,11 +25,19 @@ export default function Header({ onOpenMobile }) {
   const notifRef = useRef(null)
   const profileRef = useRef(null)
 
-  const titleKey = pageTitleKeys[location.pathname] || 'dashboard.title'
+  const titleKey = location.pathname.startsWith('/products/')
+    ? 'pages.products.detailTitle'
+    : location.pathname.startsWith('/sales/')
+      ? 'pages.sales.detailTitle'
+      : location.pathname.startsWith('/clients/')
+        ? 'pages.clients.detailTitle'
+        : pageTitleKeys[location.pathname] || 'dashboard.title'
   const unreadCount = notifications.filter((item) => !item.read).length
 
   useEffect(() => {
-    getNotifications().then(setNotifications)
+    getNotifications()
+      .then(setNotifications)
+      .catch(() => setNotifications([]))
   }, [])
 
   useEffect(() => {
@@ -38,8 +46,12 @@ export default function Header({ onOpenMobile }) {
         setResults([])
         return
       }
-      const data = await searchAll(query)
-      setResults(data)
+      try {
+        const data = await searchAll(query)
+        setResults(data)
+      } catch {
+        setResults([])
+      }
     }, 180)
     return () => clearTimeout(handle)
   }, [query])
@@ -66,20 +78,22 @@ export default function Header({ onOpenMobile }) {
   }
 
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
-      <div className="flex h-16 items-center gap-3 px-4 lg:px-6">
+    <header className="sticky top-3 z-20 rounded-[28px] border border-white/70 bg-surface/85 shadow-[0_12px_30px_rgba(28,20,16,0.06)] backdrop-blur">
+      <div className="flex h-16 items-center gap-3 px-4 lg:px-5">
         <button
           type="button"
-          className="rounded-lg p-2 text-ink hover:bg-slate-100 md:hidden"
+          className="rounded-2xl p-2 text-ink hover:bg-white lg:hidden"
           onClick={onOpenMobile}
           aria-label={t('nav.openMenu')}
         >
           <Menu size={20} />
         </button>
 
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-base font-semibold text-ink sm:text-lg">{t(titleKey)}</h1>
+        <div className="hidden min-w-0 flex-1 sm:block">
+          <p className="truncate text-xs text-muted">{user?.storeName}</p>
+          <h1 className="font-display truncate text-base font-bold text-ink sm:text-lg">{t(titleKey)}</h1>
         </div>
+        <div className="flex-1 sm:hidden" />
 
         <div className="relative hidden md:block" ref={searchRef}>
           <Search size={16} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted" />
@@ -91,7 +105,7 @@ export default function Header({ onOpenMobile }) {
             }}
             onFocus={() => setSearchOpen(true)}
             placeholder={t('header.searchPlaceholder')}
-            className="h-10 w-64 rounded-lg border border-line bg-slate-50 ps-9 pe-3 text-sm outline-none focus:border-primary lg:w-80"
+            className="h-11 w-64 rounded-2xl border border-line bg-white/80 ps-9 pe-3 text-sm outline-none focus:border-primary lg:w-80"
           />
           {searchOpen ? (
             <div className="absolute end-0 mt-2 w-80 rounded-xl border border-line bg-white p-2 shadow-lg">
@@ -126,7 +140,7 @@ export default function Header({ onOpenMobile }) {
           <select
             value={i18n.language}
             onChange={(event) => i18n.changeLanguage(event.target.value)}
-            className="h-10 rounded-lg border border-line bg-white px-2 text-sm outline-none focus:border-primary"
+            className="h-11 rounded-2xl border border-line bg-white/80 px-3 text-sm outline-none focus:border-primary"
             aria-label={t('header.language')}
           >
             <option value="fr">{t('header.french')}</option>
@@ -135,7 +149,7 @@ export default function Header({ onOpenMobile }) {
         </label>
         <button
           type="button"
-          className="rounded-lg border border-line px-2 py-2 text-xs sm:hidden"
+          className="rounded-2xl border border-line px-3 py-2 text-xs sm:hidden"
           onClick={() => i18n.changeLanguage(i18n.language === 'ar' ? 'fr' : 'ar')}
         >
           {languageLabel}
@@ -161,8 +175,12 @@ export default function Header({ onOpenMobile }) {
                   type="button"
                   className="text-xs text-primary"
                   onClick={async () => {
-                    const next = await markAllNotificationsRead()
-                    setNotifications(next)
+                    try {
+                      const next = await markAllNotificationsRead()
+                      setNotifications(next)
+                    } catch {
+                      setNotifications([])
+                    }
                   }}
                 >
                   {t('header.markAllRead')}
@@ -192,12 +210,12 @@ export default function Header({ onOpenMobile }) {
             className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-slate-100"
             onClick={() => setProfileOpen((value) => !value)}
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-navy text-white">
+            <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-navy text-white">
               <UserRound size={16} />
             </span>
             <span className="hidden text-start lg:block">
               <span className="block text-sm font-medium text-ink">{user?.name}</span>
-              <span className="block text-xs text-muted">{t('header.profile')}</span>
+              <span className="block text-xs text-muted">{user?.storeName || t('header.profile')}</span>
             </span>
             <ChevronDown size={16} className="hidden text-muted lg:block" />
           </button>

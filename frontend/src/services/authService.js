@@ -2,10 +2,15 @@ import { api } from './api'
 
 const SESSION_KEY = 'phoneshop.session'
 
-export async function login(username, password) {
-  const { data } = await api.post('/auth/login', { username, password })
+export async function login(name, password) {
+  const { data } = await api.post('/auth/login', { name, password })
   localStorage.setItem(SESSION_KEY, JSON.stringify(data))
   localStorage.setItem('phoneshop.token', data.token)
+  return data
+}
+
+export async function signup(name, password) {
+  const { data } = await api.post('/auth/signup', { name, password })
   return data
 }
 

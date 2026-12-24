@@ -30,14 +30,23 @@ router.get(
 
     const results = [
       ...products
-        .filter((item) => matches(item.name, query) || matches(item.sku, query))
+        .filter(
+          (item) =>
+            matches(item.name, query) ||
+            matches(item.sku, query) ||
+            matches(item.reference, query) ||
+            matches(item.barcode, query) ||
+            matches(item.imei, query) ||
+            matches(item.brand, query) ||
+            matches(item.model, query),
+        )
         .slice(0, 4)
         .map((item) => ({
           id: item.id,
           type: 'product',
           title: item.name,
           subtitle: item.sku,
-          href: '/products',
+          href: `/products/${item.id}`,
         })),
       ...clients
         .filter((item) => matches(item.name, query) || matches(item.phone, query))
@@ -47,7 +56,7 @@ router.get(
           type: 'client',
           title: item.name,
           subtitle: item.phone,
-          href: '/clients',
+          href: `/clients/${item.id}`,
         })),
       ...sales
         .filter((item) => matches(item.reference, query) || matches(item.clientName, query))
@@ -57,7 +66,7 @@ router.get(
           type: 'sale',
           title: item.reference,
           subtitle: item.clientName,
-          href: '/sales',
+          href: `/sales/${item.id}`,
         })),
       ...repairs
         .filter((item) => matches(item.reference, query) || matches(item.device, query) || matches(item.clientName, query))

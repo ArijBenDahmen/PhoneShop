@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken'
 import { config } from '../config.js'
-import { getUserById } from '../db/queries.js'
+import { getStoreById, getUserById } from '../db/queries.js'
 import { mapUser } from '../db/mappers.js'
 import { unauthorized } from '../utils/http.js'
 
@@ -23,7 +23,8 @@ export function requireAuth(req, _res, next) {
         next(unauthorized())
         return
       }
-      req.user = mapUser(user)
+      const store = user.storeId ? await getStoreById(user.storeId) : null
+      req.user = mapUser(user, store)
       next()
     } catch (err) {
       next(err)

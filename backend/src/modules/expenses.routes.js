@@ -6,6 +6,7 @@ import { getExpenseById, listExpenses } from '../db/queries.js'
 import { validate } from '../middleware/validate.js'
 import { asyncHandler, notFound } from '../utils/http.js'
 import { createId } from '../utils/ids.js'
+import { withStore } from '../tenant.js'
 
 const router = Router()
 
@@ -32,14 +33,14 @@ router.post(
   '/',
   validate(expenseSchema),
   asyncHandler(async (req, res) => {
-    const expense = await Expense.create({
+    const expense = await Expense.create(withStore({
       _id: createId('e'),
       label: req.body.label,
       category: req.body.category,
       amount: req.body.amount,
       date: req.body.date,
       notes: req.body.notes || null,
-    })
+    }))
     res.status(201).json(mapExpense(expense.toObject()))
   }),
 )

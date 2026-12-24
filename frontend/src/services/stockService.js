@@ -10,6 +10,16 @@ export async function getStockAlerts() {
   return data
 }
 
+export async function getStockMovements(params = {}) {
+  const { data } = await api.get('/stock/movements', { params })
+  return data
+}
+
+export async function createStockMovement(payload) {
+  const { data } = await api.post('/stock/movements', payload)
+  return data
+}
+
 export async function adjustStock(payload) {
   const { data } = await api.post('/stock/adjustments', payload)
   return data

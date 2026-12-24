@@ -6,6 +6,7 @@ import { getSupplierRow, listSuppliers } from '../db/queries.js'
 import { validate } from '../middleware/validate.js'
 import { asyncHandler, notFound } from '../utils/http.js'
 import { createId } from '../utils/ids.js'
+import { withStore } from '../tenant.js'
 
 const router = Router()
 
@@ -32,14 +33,14 @@ router.post(
   '/',
   validate(supplierSchema),
   asyncHandler(async (req, res) => {
-    const supplier = await Supplier.create({
+    const supplier = await Supplier.create(withStore({
       _id: createId('s'),
       name: req.body.name,
       phone: req.body.phone || null,
       city: req.body.city || null,
       email: req.body.email || null,
       notes: req.body.notes || null,
-    })
+    }))
     res.status(201).json(mapSupplier(supplier.toObject()))
   }),
 )

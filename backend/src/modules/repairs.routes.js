@@ -1,11 +1,12 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { Repair } from '../db/models.js'
-import { getClientRow, getRepairById, listRepairs } from '../db/queries.js'
+import { getClientRow, getRepairById, listRepairs, nextStoreReference } from '../db/queries.js'
 import { validate } from '../middleware/validate.js'
 import { asyncHandler, badRequest, notFound } from '../utils/http.js'
-import { createId, nextReference } from '../utils/ids.js'
+import { createId } from '../utils/ids.js'
 import { nowIso } from '../utils/dates.js'
+import { tenantFilter, withStore } from '../tenant.js'
 
 const router = Router()
 
@@ -56,9 +57,9 @@ router.post(
     if (!clientName) throw badRequest('Le client est obligatoire')
 
     const id = createId('r')
-    await Repair.create({
+    await Repair.create(withStore({
       _id: id,
-      reference: nextReference('RP', await Repair.countDocuments()),
+      reference: await nextStoreReference(Repair, 'RP'),
       clientId: client?._id || null,
       clientName,
       device: req.body.device,
@@ -67,7 +68,7 @@ router.post(
       date: nowIso(),
       estimatedCost: req.body.estimatedCost ?? 0,
       notes: req.body.notes || null,
-    })
+    }))
     res.status(201).json(await getRepairById(id))
   }),
 )

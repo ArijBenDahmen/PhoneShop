@@ -20,7 +20,12 @@ export async function createSale(payload) {
   return data
 }
 
-export async function updateSalePayment(id, paid) {
-  const { data } = await api.patch(`/sales/${id}/payment`, { paid })
+export async function updateSalePayment(id, paid, extra = {}) {
+  const { data } = await api.patch(`/sales/${id}/payment`, { paid, ...extra })
+  return data
+}
+
+export async function cancelSale(id, reason) {
+  const { data } = await api.patch(`/sales/${id}/cancel`, { reason })
   return data
 }

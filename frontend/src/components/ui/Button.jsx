@@ -1,17 +1,17 @@
 import { cn } from '../../utils/cn'
 
 const variants = {
-  primary: 'bg-primary text-white hover:bg-primary-hover shadow-sm',
-  secondary: 'bg-white text-ink border border-line hover:bg-slate-50',
-  ghost: 'bg-transparent text-ink hover:bg-slate-100',
-  danger: 'bg-danger text-white hover:bg-red-700',
+  primary: 'bg-primary text-white hover:bg-primary-hover shadow-[0_10px_24px_rgba(196,81,44,0.22)]',
+  secondary: 'bg-surface text-ink border border-line hover:bg-white',
+  ghost: 'bg-transparent text-ink hover:bg-white/70',
+  danger: 'bg-danger text-white hover:bg-red-800',
   navy: 'bg-navy text-white hover:bg-navy-soft',
 }
 
 const sizes = {
   sm: 'h-9 px-3 text-sm',
-  md: 'h-10 px-4 text-sm',
-  lg: 'h-11 px-5 text-base',
+  md: 'h-11 px-4 text-sm',
+  lg: 'h-12 px-5 text-base',
   icon: 'h-10 w-10 p-0',
 }
 
@@ -27,7 +27,7 @@ export default function Button({
     <button
       type={type}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex items-center justify-center gap-2 rounded-2xl font-medium transition-all disabled:cursor-not-allowed disabled:opacity-60',
         variants[variant],
         sizes[size],
         className,

@@ -18,13 +18,12 @@ npm run dev
 L'API écoute sur `http://localhost:4000`.
 La base utilisée est `phoneshop`.
 
-Compte de démonstration : `admin` / `admin123`
-
 ## Scripts
 
 - `npm run dev` : serveur avec rechargement
 - `npm start` : serveur
-- `npm run seed` : réinitialise MongoDB avec les données de démonstration
+- `npm run seed` : réinitialise le catalogue sans créer de compte
+- `npm run set-admin-password` : met à jour le mot de passe administrateur depuis `ADMIN_PASSWORD`
 
 ## Principales routes
 

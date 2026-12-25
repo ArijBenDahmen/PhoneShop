@@ -3,7 +3,6 @@ import AppLayout from '../layouts/AppLayout'
 import AuthLayout from '../layouts/AuthLayout'
 import ProtectedRoute from './ProtectedRoute'
 import LoginPage from '../features/auth/LoginPage'
-import SignupPage from '../features/auth/SignupPage'
 import DashboardPage from '../features/dashboard/DashboardPage'
 import ProductsPage from '../features/products/ProductsPage'
 import ProductDetailPage from '../features/products/ProductDetailPage'
@@ -25,7 +24,6 @@ export default function AppRouter() {
   return (
     <Routes>
       <Route element={<AuthLayout />}>
-        <Route path="/signup" element={<SignupPage />} />
         <Route path="/login" element={<LoginPage />} />
       </Route>
       <Route element={<ProtectedRoute />}>

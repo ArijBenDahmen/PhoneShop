@@ -40,6 +40,18 @@ export function createApp() {
     res.json({ ok: true, service: 'phoneshop-backend' })
   })
 
+  app.use('/api', (req, res, next) => {
+    if (req.method === 'OPTIONS') {
+      next()
+      return
+    }
+    if (req.method === 'POST' && (req.path === '/auth/login' || req.path === '/auth/login/')) {
+      next()
+      return
+    }
+    requireAuth(req, res, next)
+  })
+
   app.use('/api/auth', authRoutes)
   app.use('/api/products', requireAuth, attachTenant, productRoutes)
   app.use('/api/stock', requireAuth, attachTenant, stockRoutes)

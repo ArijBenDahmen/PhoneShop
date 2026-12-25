@@ -51,11 +51,13 @@ export default function DashboardPage() {
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {statsQuery.loading || !stats
-            ? Array.from({ length: 9 }).map((_, index) => <Skeleton key={index} className="h-24" />)
+            ? Array.from({ length: 11 }).map((_, index) => <Skeleton key={index} className="h-24" />)
             : (
               <>
                 <StatCard label={t('dashboard.salesToday')} value={money(stats.salesToday)} icon={ShoppingCart} />
                 <StatCard label={t('dashboard.salesMonth')} value={money(stats.salesMonth)} icon={CircleDollarSign} tone="navy" />
+                <StatCard label={t('dashboard.repairsToday')} value={money(stats.repairsToday)} icon={Wrench} />
+                <StatCard label={t('dashboard.repairsMonth')} value={money(stats.repairsMonth)} icon={Wrench} tone="navy" />
                 <StatCard label={t('dashboard.collections')} value={money(stats.collections)} icon={Banknote} tone="success" />
                 <StatCard label={t('dashboard.expenses')} value={money(stats.expenses)} icon={Wallet} tone="warning" />
                 <StatCard label={t('dashboard.estimatedProfit')} value={money(stats.estimatedProfit)} icon={Receipt} tone="info" />

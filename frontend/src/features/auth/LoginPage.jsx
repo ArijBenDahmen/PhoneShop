@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Eye, EyeOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../app/AuthContext'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
@@ -59,9 +59,6 @@ export default function LoginPage() {
       </div>
       <h2 className="font-display text-3xl font-bold text-ink">{t('auth.title')}</h2>
       <p className="mt-1 text-sm text-muted">{t('auth.subtitle')}</p>
-      {location.state?.registered ? (
-        <p className="mt-3 rounded-2xl bg-success-soft px-3 py-2 text-sm text-success">{t('auth.signupSuccess')}</p>
-      ) : null}
 
       <form className="mt-6 space-y-4" onSubmit={handleSubmit(onSubmit)} noValidate>
         <Input
@@ -98,14 +95,6 @@ export default function LoginPage() {
           {isSubmitting ? t('auth.submitting') : t('auth.submit')}
         </Button>
       </form>
-
-      <p className="mt-5 text-center text-sm text-muted">
-        {t('auth.noAccount')}{' '}
-        <Link to="/signup" className="font-medium text-primary">
-          {t('auth.goSignup')}
-        </Link>
-      </p>
-      <p className="mt-3 text-center text-xs text-muted">{t('auth.demoHint')}</p>
     </section>
   )
 }

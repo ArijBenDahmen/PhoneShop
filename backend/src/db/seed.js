@@ -1,4 +1,3 @@
-import bcrypt from 'bcryptjs'
 import { connectDb, disconnectDb } from './connection.js'
 import {
   Client,
@@ -26,19 +25,10 @@ import {
   seedSales,
   seedSettings,
   seedSuppliers,
-  seedUsers,
 } from './seedData.js'
-
-export async function seedIfEmpty() {
-  const users = await User.countDocuments()
-  if (users > 0) return false
-  await seedAll()
-  return true
-}
 
 export async function seedAll() {
   await Promise.all([
-    User.deleteMany({}),
     Store.deleteMany({}),
     Product.deleteMany({}),
     StockMovement.deleteMany({}),
@@ -60,18 +50,6 @@ export async function seedAll() {
     city: seedSettings.city,
     phone: seedSettings.phone,
   })
-
-  await User.insertMany(
-    seedUsers.map((user) => ({
-      _id: user.id,
-      storeId,
-      username: user.username,
-      passwordHash: bcrypt.hashSync(user.password, 10),
-      name: user.name,
-      role: 'owner',
-      email: user.email,
-    })),
-  )
 
   await Product.insertMany(
     seedProducts.map((product) => ({
@@ -258,5 +236,5 @@ if (isDirectRun) {
   await connectDb()
   await seedAll()
   await disconnectDb()
-  console.log('Base MongoDB réinitialisée avec les données de démonstration.')
+  console.log('Données catalogue réinitialisées. Les comptes existants sont conservés.')
 }

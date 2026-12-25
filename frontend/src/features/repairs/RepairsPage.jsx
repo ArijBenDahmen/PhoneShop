@@ -17,7 +17,8 @@ import RowActions from '../../components/ui/RowActions'
 import { useAsync } from '../../hooks/useAsync'
 import { createRepair, getRepairs, updateRepair } from '../../services/repairService'
 import { getClients } from '../../services/clientService'
-import { formatDateTime } from '../../utils/format'
+import { formatCurrency, formatDateTime } from '../../utils/format'
+import { repairAmount } from '../../utils/calculations'
 import { getApiErrorMessage } from '../../utils/apiError'
 import { filterRows } from '../shared/filterRows'
 
@@ -85,6 +86,11 @@ export default function RepairsPage() {
       key: 'date',
       label: t('table.date'),
       render: (row) => formatDateTime(row.date, i18n.language),
+    },
+    {
+      key: 'amount',
+      label: t('table.price'),
+      render: (row) => formatCurrency(repairAmount(row), i18n.language),
     },
     {
       key: 'actions',

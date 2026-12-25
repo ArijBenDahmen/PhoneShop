@@ -4,7 +4,8 @@ import { Wrench } from 'lucide-react'
 import DataTable from '../../components/ui/DataTable'
 import Badge, { statusTone } from '../../components/ui/Badge'
 import Skeleton from '../../components/ui/Skeleton'
-import { formatDateTime } from '../../utils/format'
+import { formatCurrency, formatDateTime } from '../../utils/format'
+import { repairAmount } from '../../utils/calculations'
 
 export default function RecentRepairs({ repairs, loading }) {
   const { t, i18n } = useTranslation()
@@ -22,6 +23,11 @@ export default function RecentRepairs({ repairs, loading }) {
       key: 'date',
       label: t('table.date'),
       render: (row) => formatDateTime(row.date, i18n.language),
+    },
+    {
+      key: 'amount',
+      label: t('table.price'),
+      render: (row) => formatCurrency(repairAmount(row), i18n.language),
     },
   ]
 

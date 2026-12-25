@@ -6,8 +6,15 @@ export function roundTnd(amount) {
   return Math.round((Number(amount) || 0) * 1000) / 1000
 }
 
-export function estimatedProfit({ salesTotal, costTotal, expensesTotal }) {
-  return roundTnd((Number(salesTotal) || 0) - (Number(costTotal) || 0) - (Number(expensesTotal) || 0))
+export function repairAmount(repair) {
+  if (!repair || repair.status === 'cancelled') return 0
+  return roundTnd(repair.finalCost ?? repair.estimatedCost ?? 0)
+}
+
+export function estimatedProfit({ salesTotal, costTotal, expensesTotal, repairsTotal = 0 }) {
+  return roundTnd(
+    (Number(salesTotal) || 0) + (Number(repairsTotal) || 0) - (Number(costTotal) || 0) - (Number(expensesTotal) || 0),
+  )
 }
 
 export function remainingDebt(invoice) {

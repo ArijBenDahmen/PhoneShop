@@ -19,11 +19,11 @@ api.interceptors.response.use(
   (error) => {
     const status = error.response?.status
     const url = String(error.config?.url || '')
-    const isAuthRequest = url.includes('/auth/login') || url.includes('/auth/signup')
+    const isAuthRequest = url.includes('/auth/login')
     if (status === 401 && !isAuthRequest) {
       localStorage.removeItem('phoneshop.session')
       localStorage.removeItem('phoneshop.token')
-      if (!window.location.pathname.startsWith('/login') && !window.location.pathname.startsWith('/signup')) {
+      if (!window.location.pathname.startsWith('/login')) {
         window.location.assign('/login')
       }
     }

@@ -1,14 +1,3 @@
-export const seedUsers = [
-  {
-    id: 'u1',
-    username: 'admin',
-    password: 'admin123',
-    name: 'Karim Ben Salah',
-    role: 'admin',
-    email: 'karim@phoneshop.tn',
-  },
-]
-
 export const seedProducts = [
   { id: 'p1', sku: 'IP15-128-BLK', reference: 'REF-IP15-128', barcode: '6191000000011', name: 'iPhone 15 128 Go Noir', category: 'smartphone', brand: 'Apple', model: 'iPhone 15', condition: 'new', color: 'Noir', capacity: '128 Go', warranty: '12 mois', purchaseDate: '2026-11-02', purchasePrice: 2450, salePrice: 2899, quantity: 6, minQuantity: 3, active: true },
   { id: 'p2', sku: 'SGA55-256-BLU', reference: 'REF-A55-256', barcode: '6191000000028', name: 'Samsung Galaxy A55 256 Go Bleu', category: 'smartphone', brand: 'Samsung', model: 'Galaxy A55', condition: 'new', color: 'Bleu', capacity: '256 Go', warranty: '12 mois', purchaseDate: '2026-11-08', purchasePrice: 980, salePrice: 1299, quantity: 4, minQuantity: 3, active: true },

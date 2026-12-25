@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { listExpenses, listInvoices, listProducts, listPurchases, listRepairs, listSales } from '../db/queries.js'
 import { asyncHandler } from '../utils/http.js'
 import { isSameMonth } from '../utils/dates.js'
-import { estimatedProfit, remainingDebt, stockStatus } from '../utils/money.js'
+import { estimatedProfit, remainingDebt, repairAmount, stockStatus } from '../utils/money.js'
 
 const router = Router()
 
@@ -30,15 +30,23 @@ router.get(
     const salesTotal = sumBy(sales, (sale) => sale.total)
     const costTotal = sumBy(sales, (sale) => sale.cost)
     const expensesTotal = sumBy(expenses, (expense) => expense.amount)
+    const activeRepairs = repairs.filter((repair) => repair.status !== 'cancelled')
+    const repairsTotal = sumBy(activeRepairs, repairAmount)
 
     res.json({
       month: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`,
       salesCount: sales.length,
       salesTotal,
-      collections: sumBy(sales, (sale) => sale.paid),
+      repairsTotal,
+      collections:
+        sumBy(sales, (sale) => sale.paid) +
+        sumBy(
+          activeRepairs.filter((repair) => repair.status === 'delivered'),
+          repairAmount,
+        ),
       purchasesTotal: sumBy(purchases, (purchase) => purchase.amount),
       expensesTotal,
-      estimatedProfit: estimatedProfit({ salesTotal, costTotal, expensesTotal }),
+      estimatedProfit: estimatedProfit({ salesTotal, costTotal, expensesTotal, repairsTotal }),
       repairsCount: repairs.length,
       lowStock: products.filter((product) => stockStatus(product) === 'low').length,
       supplierDebts: sumBy(invoices, remainingDebt),

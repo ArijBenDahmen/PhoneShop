@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { listExpenses, listInvoices, listProducts, listRepairs, listSales } from '../db/queries.js'
 import { asyncHandler } from '../utils/http.js'
 import { addDays, endOfDay, isSameDay, isSameMonth, monthKey, startOfDay, toInputDate, weekKey } from '../utils/dates.js'
-import { estimatedProfit, remainingDebt, stockStatus } from '../utils/money.js'
+import { estimatedProfit, remainingDebt, repairAmount, stockStatus } from '../utils/money.js'
 
 const router = Router()
 
@@ -31,22 +31,35 @@ router.get(
     const salesToday = activeSales.filter((sale) => isSameDay(sale.date, now))
     const salesMonth = activeSales.filter((sale) => isSameMonth(sale.date, now))
     const expensesMonth = expenses.filter((expense) => isSameMonth(expense.date, now))
+    const activeRepairs = repairs.filter((repair) => repair.status !== 'cancelled')
+    const repairsToday = activeRepairs.filter((repair) => isSameDay(repair.date, now))
+    const repairsMonth = activeRepairs.filter((repair) => isSameMonth(repair.date, now))
 
     const salesTodayTotal = sumBy(salesToday, (sale) => sale.total)
     const salesMonthTotal = sumBy(salesMonth, (sale) => sale.total)
-    const collections = sumBy(salesMonth, (sale) => sale.paid)
+    const repairsTodayTotal = sumBy(repairsToday, repairAmount)
+    const repairsMonthTotal = sumBy(repairsMonth, repairAmount)
+    const collections =
+      sumBy(salesMonth, (sale) => sale.paid) +
+      sumBy(
+        repairsMonth.filter((repair) => repair.status === 'delivered'),
+        repairAmount,
+      )
     const expensesTotal = sumBy(expensesMonth, (expense) => expense.amount)
     const costMonth = sumBy(salesMonth, (sale) => sale.cost)
 
     res.json({
       salesToday: salesTodayTotal,
       salesMonth: salesMonthTotal,
+      repairsToday: repairsTodayTotal,
+      repairsMonth: repairsMonthTotal,
       collections,
       expenses: expensesTotal,
       estimatedProfit: estimatedProfit({
         salesTotal: salesMonthTotal,
         costTotal: costMonth,
         expensesTotal,
+        repairsTotal: repairsMonthTotal,
       }),
       productsCount: products.length,
       lowStock: products.filter((product) => stockStatus(product) === 'low').length,

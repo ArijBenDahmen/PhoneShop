@@ -29,6 +29,7 @@ export default function ReportsPage() {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <StatCard label={t('dashboard.salesMonth')} value={money(data.salesTotal)} />
+          <StatCard label={t('dashboard.repairsMonth')} value={money(data.repairsTotal)} />
           <StatCard label={t('dashboard.collections')} value={money(data.collections)} />
           <StatCard label={t('nav.purchases')} value={money(data.purchasesTotal)} />
           <StatCard label={t('dashboard.expenses')} value={money(data.expensesTotal)} />

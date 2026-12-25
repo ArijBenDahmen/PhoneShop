@@ -8,6 +8,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../app/AuthContext'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
+import { getApiErrorMessage } from '../../utils/apiError'
 
 export default function LoginPage() {
   const { t, i18n } = useTranslation()
@@ -38,11 +39,19 @@ export default function LoginPage() {
   const onSubmit = async (values) => {
     setFormError('')
     try {
-      await login(values.name, values.password)
+      const session = await login(values.name, values.password)
+      if (session.user?.mustChangePassword) {
+        navigate('/change-password', { replace: true })
+        return
+      }
+      if (session.user?.role === 'superadmin') {
+        navigate('/superadmin', { replace: true })
+        return
+      }
       const redirectTo = location.state?.from?.pathname || '/'
       navigate(redirectTo, { replace: true })
-    } catch {
-      setFormError(t('auth.error'))
+    } catch (err) {
+      setFormError(getApiErrorMessage(err, t('auth.error')))
     }
   }
 

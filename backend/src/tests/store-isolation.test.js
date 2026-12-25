@@ -58,7 +58,14 @@ async function cleanup() {
 }
 
 async function createStore(storeId, name, adminName) {
-  await Store.create({ _id: storeId, name, city: 'Tunis', phone: '' })
+  await Store.create({
+    _id: storeId,
+    name,
+    city: 'Tunis',
+    phone: '',
+    status: 'active',
+    subscriptionEndsAt: '2027-12-31',
+  })
   await Setting.create({
     _id: storeId,
     storeId,

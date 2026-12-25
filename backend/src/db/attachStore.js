@@ -1,3 +1,4 @@
+import { addYearsIso } from '../utils/subscription.js'
 import {
   Client,
   Expense,
@@ -85,6 +86,17 @@ export async function attachExistingData(storeId) {
 
   if (legacySettings && !legacySettings.storeId) {
     await Setting.updateOne({ _id: 'app' }, { $set: { storeId } })
+  }
+
+  const stores = await Store.find().lean()
+  for (const store of stores) {
+    const patch = {}
+    if (!store.status) patch.status = 'active'
+    if (!store.subscriptionEndsAt) patch.subscriptionEndsAt = addYearsIso(1)
+    if (Object.keys(patch).length) {
+      await Store.updateOne({ _id: store._id }, { $set: patch })
+      attached += 1
+    }
   }
 
   for (const field of ['reference', 'barcode', 'imei']) {

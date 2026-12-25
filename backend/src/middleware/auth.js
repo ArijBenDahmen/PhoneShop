@@ -2,7 +2,10 @@ import jwt from 'jsonwebtoken'
 import { config } from '../config.js'
 import { getStoreById, getUserById } from '../db/queries.js'
 import { mapUser } from '../db/mappers.js'
-import { unauthorized } from '../utils/http.js'
+import { forbidden, unauthorized } from '../utils/http.js'
+import { isStoreBlocked } from '../utils/subscription.js'
+
+const PASSWORD_CHANGE_PATHS = new Set(['/api/auth/me', '/api/auth/logout', '/api/auth/change-password'])
 
 export function requireAuth(req, _res, next) {
   const header = req.headers.authorization || ''
@@ -23,11 +26,44 @@ export function requireAuth(req, _res, next) {
         next(unauthorized())
         return
       }
-      const store = user.storeId ? await getStoreById(user.storeId) : null
-      req.user = mapUser(user, store)
+
+      if (user.role !== 'superadmin') {
+        const store = user.storeId ? await getStoreById(user.storeId) : null
+        const access = isStoreBlocked(store)
+        if (access.blocked) {
+          next(forbidden(access.message, access.code))
+          return
+        }
+        req.user = mapUser(user, store)
+      } else {
+        req.user = mapUser(user, null)
+      }
+
+      const path = String(req.originalUrl || '').split('?')[0]
+      if (user.mustChangePassword && !PASSWORD_CHANGE_PATHS.has(path)) {
+        next(forbidden('Vous devez changer votre mot de passe avant de continuer.', 'MUST_CHANGE_PASSWORD'))
+        return
+      }
+
       next()
     } catch (err) {
       next(err)
     }
   })
+}
+
+export function requireSuperAdmin(req, _res, next) {
+  if (req.user?.role !== 'superadmin') {
+    next(forbidden('Accès réservé au super administrateur.', 'SUPERADMIN_REQUIRED'))
+    return
+  }
+  next()
+}
+
+export function rejectSuperAdmin(req, _res, next) {
+  if (req.user?.role === 'superadmin') {
+    next(forbidden('Le super administrateur ne consulte pas les ventes ni les clients des boutiques.', 'STORE_DATA_FORBIDDEN'))
+    return
+  }
+  next()
 }

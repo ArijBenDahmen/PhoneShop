@@ -29,8 +29,14 @@ router.post(
     }),
   ),
   asyncHandler(async (req, res) => {
+    if (req.user.role === 'superadmin') {
+      throw badRequest('Le super administrateur ne peut pas créer un compte depuis cette route.', 'FORBIDDEN')
+    }
     if (req.user.role !== 'owner' && req.user.role !== 'admin') {
       throw badRequest('Seul le responsable peut ajouter un utilisateur.', 'FORBIDDEN')
+    }
+    if (req.body.role === 'superadmin') {
+      throw badRequest('Le rôle super administrateur ne peut pas être créé depuis le site.', 'FORBIDDEN')
     }
     const name = req.body.name.trim()
     const existing = await User.findOne({ $or: [{ name }, { username: name }] }).lean()

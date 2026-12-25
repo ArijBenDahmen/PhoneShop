@@ -3,7 +3,7 @@ import cors from 'cors'
 import helmet from 'helmet'
 import morgan from 'morgan'
 import { config } from './config.js'
-import { requireAuth } from './middleware/auth.js'
+import { rejectSuperAdmin, requireAuth, requireSuperAdmin } from './middleware/auth.js'
 import { attachTenant } from './middleware/tenant.js'
 import { errorHandler } from './middleware/errorHandler.js'
 import authRoutes from './modules/auth.routes.js'
@@ -22,6 +22,7 @@ import dashboardRoutes from './modules/dashboard.routes.js'
 import reportRoutes from './modules/reports.routes.js'
 import settingRoutes from './modules/settings.routes.js'
 import userRoutes from './modules/users.routes.js'
+import superadminRoutes from './modules/superadmin.routes.js'
 
 export function createApp() {
   const app = express()
@@ -53,21 +54,22 @@ export function createApp() {
   })
 
   app.use('/api/auth', authRoutes)
-  app.use('/api/products', requireAuth, attachTenant, productRoutes)
-  app.use('/api/stock', requireAuth, attachTenant, stockRoutes)
-  app.use('/api/clients', requireAuth, attachTenant, clientRoutes)
-  app.use('/api/suppliers', requireAuth, attachTenant, supplierRoutes)
-  app.use('/api/sales', requireAuth, attachTenant, saleRoutes)
-  app.use('/api/repairs', requireAuth, attachTenant, repairRoutes)
-  app.use('/api/purchases', requireAuth, attachTenant, purchaseRoutes)
-  app.use('/api/invoices', requireAuth, attachTenant, invoiceRoutes)
-  app.use('/api/expenses', requireAuth, attachTenant, expenseRoutes)
-  app.use('/api/notifications', requireAuth, attachTenant, notificationRoutes)
-  app.use('/api/search', requireAuth, attachTenant, searchRoutes)
-  app.use('/api/dashboard', requireAuth, attachTenant, dashboardRoutes)
-  app.use('/api/reports', requireAuth, attachTenant, reportRoutes)
-  app.use('/api/settings', requireAuth, attachTenant, settingRoutes)
-  app.use('/api/users', requireAuth, attachTenant, userRoutes)
+  app.use('/api/superadmin', requireAuth, requireSuperAdmin, superadminRoutes)
+  app.use('/api/products', requireAuth, rejectSuperAdmin, attachTenant, productRoutes)
+  app.use('/api/stock', requireAuth, rejectSuperAdmin, attachTenant, stockRoutes)
+  app.use('/api/clients', requireAuth, rejectSuperAdmin, attachTenant, clientRoutes)
+  app.use('/api/suppliers', requireAuth, rejectSuperAdmin, attachTenant, supplierRoutes)
+  app.use('/api/sales', requireAuth, rejectSuperAdmin, attachTenant, saleRoutes)
+  app.use('/api/repairs', requireAuth, rejectSuperAdmin, attachTenant, repairRoutes)
+  app.use('/api/purchases', requireAuth, rejectSuperAdmin, attachTenant, purchaseRoutes)
+  app.use('/api/invoices', requireAuth, rejectSuperAdmin, attachTenant, invoiceRoutes)
+  app.use('/api/expenses', requireAuth, rejectSuperAdmin, attachTenant, expenseRoutes)
+  app.use('/api/notifications', requireAuth, rejectSuperAdmin, attachTenant, notificationRoutes)
+  app.use('/api/search', requireAuth, rejectSuperAdmin, attachTenant, searchRoutes)
+  app.use('/api/dashboard', requireAuth, rejectSuperAdmin, attachTenant, dashboardRoutes)
+  app.use('/api/reports', requireAuth, rejectSuperAdmin, attachTenant, reportRoutes)
+  app.use('/api/settings', requireAuth, rejectSuperAdmin, attachTenant, settingRoutes)
+  app.use('/api/users', requireAuth, rejectSuperAdmin, attachTenant, userRoutes)
 
   app.use((_req, res) => {
     res.status(404).json({ message: 'Route introuvable', code: 'NOT_FOUND' })

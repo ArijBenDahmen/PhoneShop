@@ -9,6 +9,16 @@ export async function login(name, password) {
   return data
 }
 
+export async function changePassword(currentPassword, newPassword) {
+  const { data } = await api.post('/auth/change-password', { currentPassword, newPassword })
+  const session = getSession()
+  if (session) {
+    const next = { ...session, user: data.user }
+    localStorage.setItem(SESSION_KEY, JSON.stringify(next))
+  }
+  return data
+}
+
 export function getSession() {
   try {
     const raw = localStorage.getItem(SESSION_KEY)

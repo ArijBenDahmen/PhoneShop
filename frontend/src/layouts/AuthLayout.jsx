@@ -4,10 +4,12 @@ import { useAuth } from '../app/AuthContext'
 import DemoBanner from '../components/DemoBanner'
 
 export default function AuthLayout() {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user } = useAuth()
   const { t, i18n } = useTranslation()
 
   if (isAuthenticated) {
+    if (user?.mustChangePassword) return <Navigate to="/change-password" replace />
+    if (user?.role === 'superadmin') return <Navigate to="/superadmin" replace />
     return <Navigate to="/" replace />
   }
 

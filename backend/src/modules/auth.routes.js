@@ -3,11 +3,13 @@ import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import { z } from 'zod'
 import { config } from '../config.js'
+import { Store, User } from '../db/models.js'
 import { getStoreById, getUserByLogin } from '../db/queries.js'
 import { mapUser } from '../db/mappers.js'
 import { requireAuth } from '../middleware/auth.js'
 import { validate } from '../middleware/validate.js'
-import { asyncHandler, unauthorized } from '../utils/http.js'
+import { asyncHandler, badRequest, forbidden, unauthorized } from '../utils/http.js'
+import { isStoreBlocked } from '../utils/subscription.js'
 
 const router = Router()
 
@@ -18,7 +20,7 @@ const loginSchema = z.object({
 })
 
 function signUser(user) {
-  return jwt.sign({ sub: user._id, role: user.role, storeId: user.storeId }, config.jwtSecret, {
+  return jwt.sign({ sub: user._id, role: user.role, storeId: user.storeId || null }, config.jwtSecret, {
     expiresIn: config.jwtExpiresIn,
   })
 }
@@ -34,8 +36,17 @@ router.post(
       throw unauthorized('Identifiant ou mot de passe incorrect.')
     }
 
-    const store = await getStoreById(user.storeId)
-    res.json({ token: signUser(user), user: mapUser(user, store) })
+    const stamp = new Date().toISOString()
+    let store = null
+    if (user.role !== 'superadmin') {
+      store = await getStoreById(user.storeId)
+      const access = isStoreBlocked(store)
+      if (access.blocked) throw forbidden(access.message, access.code)
+      await Store.findByIdAndUpdate(user.storeId, { lastLoginAt: stamp })
+    }
+
+    await User.findByIdAndUpdate(user._id, { lastLoginAt: stamp })
+    res.json({ token: signUser(user), user: mapUser({ ...user, lastLoginAt: stamp }, store) })
   }),
 )
 
@@ -44,6 +55,31 @@ router.get(
   requireAuth,
   asyncHandler(async (req, res) => {
     res.json(req.user)
+  }),
+)
+
+router.post(
+  '/change-password',
+  requireAuth,
+  validate(
+    z.object({
+      currentPassword: z.string().min(1),
+      newPassword: z.string().min(8),
+    }),
+  ),
+  asyncHandler(async (req, res) => {
+    const user = await User.findById(req.user.id)
+    if (!user) throw unauthorized()
+    const valid = await bcrypt.compare(req.body.currentPassword, user.passwordHash)
+    if (!valid) throw badRequest('Mot de passe actuel incorrect.', 'BAD_PASSWORD')
+    if (req.body.currentPassword === req.body.newPassword) {
+      throw badRequest('Le nouveau mot de passe doit être différent.', 'PASSWORD_UNCHANGED')
+    }
+    user.passwordHash = await bcrypt.hash(req.body.newPassword, 10)
+    user.mustChangePassword = false
+    await user.save()
+    const store = user.storeId ? await getStoreById(user.storeId) : null
+    res.json({ user: mapUser(user.toObject(), store) })
   }),
 )
 

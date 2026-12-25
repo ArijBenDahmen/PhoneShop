@@ -8,6 +8,9 @@ const storeSchema = new mongoose.Schema(
     name: { type: String, required: true },
     city: String,
     phone: String,
+    status: { type: String, enum: ['active', 'suspended'], default: 'active' },
+    subscriptionEndsAt: String,
+    lastLoginAt: String,
   },
   { timestamps: true, versionKey: false },
 )
@@ -15,12 +18,14 @@ const storeSchema = new mongoose.Schema(
 const userSchema = new mongoose.Schema(
   {
     _id: stringId,
-    storeId: { type: String, required: true, index: true },
+    storeId: { type: String, index: true },
     username: { type: String, required: true, unique: true },
     passwordHash: { type: String, required: true },
     name: { type: String, required: true, unique: true },
     role: { type: String, default: 'owner' },
     email: String,
+    mustChangePassword: { type: Boolean, default: false },
+    lastLoginAt: String,
   },
   { timestamps: true, versionKey: false },
 )

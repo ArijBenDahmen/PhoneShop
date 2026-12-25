@@ -26,7 +26,8 @@ La base utilisée est `phoneshop`.
 - `npm run set-admin-password` : met à jour le mot de passe administrateur depuis `ADMIN_PASSWORD`
 - `npm run add-store` : crée un point de vente et son administrateur depuis le `.env`
 - `npm run attach-store-data` : rattache les documents sans boutique au store actuel
-- `npm test` : vérifie l’isolation entre deux points de vente
+- `npm run create-superadmin` : crée le super administrateur une seule fois depuis le `.env`
+- `npm test` : vérifie l’isolation des boutiques et les droits super administrateur
 
 ## Principales routes
 

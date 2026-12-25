@@ -3,6 +3,7 @@ import '../config.js'
 import { connectDb, disconnectDb } from '../db/connection.js'
 import { Setting, Store, User } from '../db/models.js'
 import { createId } from '../utils/ids.js'
+import { addYearsIso } from '../utils/subscription.js'
 
 const storeName = String(process.env.STORE_NAME || '').trim()
 const city = String(process.env.STORE_CITY || '').trim()
@@ -39,6 +40,8 @@ try {
       name: storeName,
       city,
       phone,
+      status: 'active',
+      subscriptionEndsAt: addYearsIso(1),
     })
     await Setting.create({
       _id: storeId,

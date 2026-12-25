@@ -12,8 +12,9 @@ export function mapUser(row, store) {
     name: row.name,
     role: row.role,
     email: row.email,
-    storeId: row.storeId,
+    storeId: row.storeId || '',
     storeName: store?.name || row.storeName || '',
+    mustChangePassword: Boolean(row.mustChangePassword),
   }
 }
 

@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, useState } from 'react'
-import { getSession, login as loginRequest, logout as logoutRequest } from '../services/authService'
+import { changePassword as changePasswordRequest, getSession, login as loginRequest, logout as logoutRequest } from '../services/authService'
 
 const AuthContext = createContext(null)
 
@@ -18,6 +18,16 @@ export function AuthProvider({ children }) {
       logout() {
         logoutRequest()
         setSession(null)
+      },
+      async changePassword(currentPassword, newPassword) {
+        const data = await changePasswordRequest(currentPassword, newPassword)
+        setSession((current) => {
+          if (!current) return current
+          const next = { ...current, user: data.user }
+          localStorage.setItem('phoneshop.session', JSON.stringify(next))
+          return next
+        })
+        return data
       },
       updateUser(patch) {
         setSession((current) => {

@@ -12,7 +12,8 @@
     "set-admin-password": "node src/scripts/set-admin-password.js",
     "add-store": "node src/scripts/add-store.js",
     "attach-store-data": "node src/scripts/attach-store-data.js",
-    "test": "node --test src/tests/store-isolation.test.js"
+    "create-superadmin": "node src/scripts/create-superadmin.js",
+    "test": "node --test src/tests/store-isolation.test.js src/tests/superadmin-access.test.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

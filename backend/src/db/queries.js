@@ -127,7 +127,7 @@ export async function listNotifications() {
 
 export async function getSettings() {
   const storeId = currentStoreId()
-  return mapSettings(await Setting.findById(storeId || 'app').lean())
+  return mapSettings(await Setting.findOne(tenantFilter({ _id: storeId })).lean())
 }
 
 export async function countCollection(model) {

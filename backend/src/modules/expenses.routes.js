@@ -6,7 +6,7 @@ import { getExpenseById, listExpenses } from '../db/queries.js'
 import { validate } from '../middleware/validate.js'
 import { asyncHandler, notFound } from '../utils/http.js'
 import { createId } from '../utils/ids.js'
-import { withStore } from '../tenant.js'
+import { tenantFilter, withStore } from '../tenant.js'
 
 const router = Router()
 
@@ -51,8 +51,8 @@ router.put(
   asyncHandler(async (req, res) => {
     const current = await getExpenseById(req.params.id)
     if (!current) throw notFound('Dépense introuvable')
-    const updated = await Expense.findByIdAndUpdate(
-      current.id,
+    const updated = await Expense.findOneAndUpdate(
+      tenantFilter({ _id: current.id }),
       {
         label: req.body.label ?? current.label,
         category: req.body.category ?? current.category,
@@ -71,7 +71,7 @@ router.delete(
   asyncHandler(async (req, res) => {
     const current = await getExpenseById(req.params.id)
     if (!current) throw notFound('Dépense introuvable')
-    await Expense.findByIdAndDelete(current.id)
+    await Expense.findOneAndDelete(tenantFilter({ _id: current.id }))
     res.json({ ok: true })
   }),
 )

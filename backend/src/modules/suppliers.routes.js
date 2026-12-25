@@ -6,7 +6,7 @@ import { getSupplierRow, listSuppliers } from '../db/queries.js'
 import { validate } from '../middleware/validate.js'
 import { asyncHandler, notFound } from '../utils/http.js'
 import { createId } from '../utils/ids.js'
-import { withStore } from '../tenant.js'
+import { tenantFilter, withStore } from '../tenant.js'
 
 const router = Router()
 
@@ -51,8 +51,8 @@ router.put(
   asyncHandler(async (req, res) => {
     const current = await getSupplierRow(req.params.id)
     if (!current) throw notFound('Fournisseur introuvable')
-    const updated = await Supplier.findByIdAndUpdate(
-      current._id,
+    const updated = await Supplier.findOneAndUpdate(
+      tenantFilter({ _id: current._id }),
       {
         name: req.body.name ?? current.name,
         phone: req.body.phone ?? current.phone,
@@ -71,7 +71,7 @@ router.delete(
   asyncHandler(async (req, res) => {
     const current = await getSupplierRow(req.params.id)
     if (!current) throw notFound('Fournisseur introuvable')
-    await Supplier.findByIdAndDelete(current._id)
+    await Supplier.findOneAndDelete(tenantFilter({ _id: current._id }))
     res.json({ ok: true })
   }),
 )

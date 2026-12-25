@@ -180,7 +180,7 @@ router.patch(
       })
     }
 
-    await Sale.findByIdAndUpdate(current._id, {
+    await Sale.findOneAndUpdate(tenantFilter({ _id: current._id }), {
       paid,
       status: paymentStatus(current.total, paid),
       paymentMethod: req.body.paymentMethod || current.paymentMethod || 'cash',
@@ -212,7 +212,7 @@ router.patch(
       })
     }
 
-    await Sale.findByIdAndUpdate(current._id, {
+    await Sale.findOneAndUpdate(tenantFilter({ _id: current._id }), {
       cancelled: true,
       cancelReason: req.body.reason,
       cancelledAt: nowIso(),

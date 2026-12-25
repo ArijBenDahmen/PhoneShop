@@ -90,7 +90,7 @@ async function persistProduct(id, payload, { unsetEmpty = false } = {}) {
   }
   const update = { $set: set }
   if (Object.keys(unset).length) update.$unset = unset
-  return Product.findByIdAndUpdate(id, update, { new: true, upsert: false }).lean()
+  return Product.findOneAndUpdate(tenantFilter({ _id: id }), update, { new: true, upsert: false }).lean()
 }
 
 router.get('/', asyncHandler(async (_req, res) => res.json(await listProducts())))
@@ -227,7 +227,7 @@ router.patch(
   asyncHandler(async (req, res) => {
     const current = await getProductRow(req.params.id)
     if (!current) throw notFound('Produit introuvable')
-    const updated = await Product.findByIdAndUpdate(current._id, { active: false }, { new: true }).lean()
+    const updated = await Product.findOneAndUpdate(tenantFilter({ _id: current._id }), { active: false }, { new: true }).lean()
     res.json(mapProduct(updated))
   }),
 )
@@ -237,7 +237,7 @@ router.patch(
   asyncHandler(async (req, res) => {
     const current = await getProductRow(req.params.id)
     if (!current) throw notFound('Produit introuvable')
-    const updated = await Product.findByIdAndUpdate(current._id, { active: true }, { new: true }).lean()
+    const updated = await Product.findOneAndUpdate(tenantFilter({ _id: current._id }), { active: true }, { new: true }).lean()
     res.json(mapProduct(updated))
   }),
 )
@@ -247,7 +247,7 @@ router.delete(
   asyncHandler(async (req, res) => {
     const current = await getProductRow(req.params.id)
     if (!current) throw notFound('Produit introuvable')
-    const updated = await Product.findByIdAndUpdate(current._id, { active: false }, { new: true }).lean()
+    const updated = await Product.findOneAndUpdate(tenantFilter({ _id: current._id }), { active: false }, { new: true }).lean()
     res.json(mapProduct(updated))
   }),
 )

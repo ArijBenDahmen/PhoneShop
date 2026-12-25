@@ -24,6 +24,9 @@ La base utilisée est `phoneshop`.
 - `npm start` : serveur
 - `npm run seed` : réinitialise le catalogue sans créer de compte
 - `npm run set-admin-password` : met à jour le mot de passe administrateur depuis `ADMIN_PASSWORD`
+- `npm run add-store` : crée un point de vente et son administrateur depuis le `.env`
+- `npm run attach-store-data` : rattache les documents sans boutique au store actuel
+- `npm test` : vérifie l’isolation entre deux points de vente
 
 ## Principales routes
 

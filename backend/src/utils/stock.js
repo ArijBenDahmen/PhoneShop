@@ -50,7 +50,7 @@ export async function applyStockChange({
   }
   assertImeiQuantity(product.imei, nextQty)
 
-  const updated = await Product.findByIdAndUpdate(product._id, { quantity: nextQty }, { new: true }).lean()
+  const updated = await Product.findOneAndUpdate(tenantFilter({ _id: product._id }), { quantity: nextQty }, { new: true }).lean()
   await StockMovement.create(withStore({
     _id: createId('mv'),
     productId: product._id,

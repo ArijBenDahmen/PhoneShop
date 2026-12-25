@@ -223,7 +223,7 @@ const expenseSchema = new mongoose.Schema(
 const notificationSchema = new mongoose.Schema(
   {
     _id: stringId,
-    storeId: { type: String, index: true },
+    storeId: { type: String, required: true, index: true },
     type: { type: String, required: true },
     read: { type: Boolean, default: false },
     payload: { type: mongoose.Schema.Types.Mixed, default: {} },
@@ -235,6 +235,7 @@ const notificationSchema = new mongoose.Schema(
 const settingSchema = new mongoose.Schema(
   {
     _id: { type: String, default: 'app' },
+    storeId: { type: String, required: true, index: true },
     shopName: String,
     city: String,
     phone: String,

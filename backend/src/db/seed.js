@@ -14,6 +14,7 @@ import {
   Supplier,
   User,
 } from './models.js'
+import { attachExistingData, resolveCurrentStoreId } from './attachStore.js'
 import {
   seedClients,
   seedExpenses,
@@ -121,7 +122,7 @@ export async function seedAll() {
       createdAt: notification.createdAt,
     })),
   )
-  await Setting.create({ _id: storeId, ...seedSettings })
+  await Setting.create({ _id: storeId, storeId, ...seedSettings })
 }
 
 const DEMO_STORE_ID = 'store_demo'
@@ -147,38 +148,22 @@ export async function ensureStores() {
   const users = await User.find().lean()
   if (!users.length) return
 
-  let demo = await Store.findById(DEMO_STORE_ID).lean()
-  if (!demo) {
-    demo = await Store.create({
-      _id: DEMO_STORE_ID,
-      name: seedSettings.shopName,
-      city: seedSettings.city,
-      phone: seedSettings.phone,
-    })
+  let storeId = await resolveCurrentStoreId()
+  if (!storeId) {
+    storeId = DEMO_STORE_ID
+    const demo = await Store.findById(DEMO_STORE_ID).lean()
+    if (!demo) {
+      await Store.create({
+        _id: DEMO_STORE_ID,
+        name: seedSettings.shopName,
+        city: seedSettings.city,
+        phone: seedSettings.phone,
+      })
+    }
   }
 
-  const collections = [User, Product, StockMovement, Client, Supplier, Sale, Repair, Purchase, Invoice, Expense, Notification]
-  for (const model of collections) {
-    await model.updateMany({ storeId: { $exists: false } }, { $set: { storeId: DEMO_STORE_ID } })
-    await model.updateMany({ storeId: null }, { $set: { storeId: DEMO_STORE_ID } })
-  }
-
-  const legacySettings = await Setting.findById('app').lean()
-  const demoSettings = await Setting.findById(DEMO_STORE_ID).lean()
-  if (legacySettings && !demoSettings) {
-    await Setting.create({ ...legacySettings, _id: DEMO_STORE_ID })
-  } else if (!demoSettings) {
-    await Setting.create({ _id: DEMO_STORE_ID, ...seedSettings })
-  }
-
+  await attachExistingData(storeId)
   await User.updateMany({ role: 'admin' }, { $set: { role: 'owner' } })
-  await unsetEmptyProductFields()
-  for (const name of ['sku_1', 'reference_1', 'barcode_1', 'imei_1', 'storeId_1_reference_1', 'storeId_1_barcode_1', 'storeId_1_imei_1']) {
-    await dropIndexIfExists(Product, name)
-  }
-  await dropIndexIfExists(Sale, 'reference_1')
-  await Product.syncIndexes()
-  await Sale.syncIndexes()
 }
 
 export async function ensureCatalogData() {

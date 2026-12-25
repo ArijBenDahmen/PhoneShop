@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
+import { unauthorized } from './utils/http.js'
 
 const storage = new AsyncLocalStorage()
 
@@ -10,12 +11,22 @@ export function currentStoreId() {
   return storage.getStore()?.storeId || null
 }
 
-export function tenantFilter(extra = {}) {
+export function requireStoreId() {
   const storeId = currentStoreId()
-  return storeId ? { storeId, ...extra } : extra
+  if (!storeId) {
+    throw unauthorized('Point de vente introuvable')
+  }
+  return storeId
+}
+
+export function tenantFilter(extra = {}) {
+  const storeId = requireStoreId()
+  const { storeId: _ignored, ...rest } = extra
+  return { ...rest, storeId }
 }
 
 export function withStore(doc = {}) {
-  const storeId = currentStoreId()
-  return storeId ? { ...doc, storeId } : doc
+  const storeId = requireStoreId()
+  const { storeId: _ignored, ...rest } = doc
+  return { ...rest, storeId }
 }

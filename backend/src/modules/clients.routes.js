@@ -9,6 +9,7 @@ import { createId } from '../utils/ids.js'
 import { roundTnd } from '../utils/money.js'
 import { tenantFilter, withStore } from '../tenant.js'
 
+
 const router = Router()
 
 const clientSchema = z.object({
@@ -106,8 +107,8 @@ router.put(
   asyncHandler(async (req, res) => {
     const current = await getClientRow(req.params.id)
     if (!current) throw notFound('Client introuvable')
-    const updated = await Client.findByIdAndUpdate(
-      current._id,
+    const updated = await Client.findOneAndUpdate(
+      tenantFilter({ _id: current._id }),
       {
         name: req.body.name ?? current.name,
         phone: req.body.phone ?? current.phone,
@@ -126,7 +127,7 @@ router.delete(
   asyncHandler(async (req, res) => {
     const current = await getClientRow(req.params.id)
     if (!current) throw notFound('Client introuvable')
-    await Client.findByIdAndDelete(current._id)
+    await Client.findOneAndDelete(tenantFilter({ _id: current._id }))
     res.json({ ok: true })
   }),
 )

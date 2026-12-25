@@ -101,7 +101,7 @@ router.post(
         documentRef: reference,
         source: 'purchase',
       })
-      await Product.findByIdAndUpdate(item.product._id, { purchasePrice: item.price })
+      await Product.findOneAndUpdate(tenantFilter({ _id: item.product._id }), { purchasePrice: item.price })
     }
 
     await Invoice.create(withStore({
@@ -128,7 +128,7 @@ router.patch(
     if (!purchase) throw notFound('Achat introuvable')
     const paid = roundTnd(req.body.paid)
     const status = paymentStatus(purchase.amount, paid)
-    await Purchase.findByIdAndUpdate(purchase.id, { paid, status })
+    await Purchase.findOneAndUpdate(tenantFilter({ _id: purchase.id }), { paid, status })
     await Invoice.updateMany(tenantFilter({ purchaseId: purchase.id }), { paid, status })
     res.json(await getPurchaseById(purchase.id))
   }),

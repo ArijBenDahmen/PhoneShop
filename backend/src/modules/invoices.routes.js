@@ -6,6 +6,7 @@ import { validate } from '../middleware/validate.js'
 import { asyncHandler, notFound } from '../utils/http.js'
 import { addDays } from '../utils/dates.js'
 import { paymentStatus, remainingDebt, roundTnd } from '../utils/money.js'
+import { tenantFilter } from '../tenant.js'
 
 const router = Router()
 
@@ -40,9 +41,9 @@ router.patch(
     if (!invoice) throw notFound('Facture introuvable')
     const paid = roundTnd(req.body.paid)
     const status = paymentStatus(invoice.amount, paid)
-    await Invoice.findByIdAndUpdate(invoice.id, { paid, status })
+    await Invoice.findOneAndUpdate(tenantFilter({ _id: invoice.id }), { paid, status })
     if (invoice.purchaseId) {
-      await Purchase.findByIdAndUpdate(invoice.purchaseId, { paid, status })
+      await Purchase.findOneAndUpdate(tenantFilter({ _id: invoice.purchaseId }), { paid, status })
     }
     res.json(await getInvoiceById(invoice.id))
   }),

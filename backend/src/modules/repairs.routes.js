@@ -79,7 +79,11 @@ router.put(
   asyncHandler(async (req, res) => {
     const current = await getRepairById(req.params.id)
     if (!current) throw notFound('Réparation introuvable')
-    await Repair.findByIdAndUpdate(current.id, {
+    if (req.body.clientId) {
+      const client = await getClientRow(req.body.clientId)
+      if (!client) throw notFound('Client introuvable')
+    }
+    await Repair.findOneAndUpdate(tenantFilter({ _id: current.id }), {
       clientId: req.body.clientId ?? current.clientId,
       clientName: req.body.clientName ?? current.clientName,
       device: req.body.device ?? current.device,
@@ -99,7 +103,7 @@ router.patch(
   asyncHandler(async (req, res) => {
     const current = await getRepairById(req.params.id)
     if (!current) throw notFound('Réparation introuvable')
-    await Repair.findByIdAndUpdate(current.id, { status: req.body.status })
+    await Repair.findOneAndUpdate(tenantFilter({ _id: current.id }), { status: req.body.status })
     res.json(await getRepairById(current.id))
   }),
 )

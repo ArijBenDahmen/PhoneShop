@@ -4,7 +4,7 @@ import { Setting, Store } from '../db/models.js'
 import { getSettings } from '../db/queries.js'
 import { validate } from '../middleware/validate.js'
 import { asyncHandler } from '../utils/http.js'
-import { currentStoreId } from '../tenant.js'
+import { currentStoreId, tenantFilter } from '../tenant.js'
 
 const router = Router()
 
@@ -23,7 +23,11 @@ router.put(
   ),
   asyncHandler(async (req, res) => {
     const storeId = currentStoreId()
-    await Setting.findByIdAndUpdate(storeId, req.body, { upsert: true, new: true })
+    await Setting.findOneAndUpdate(
+      tenantFilter({ _id: storeId }),
+      { ...req.body, storeId },
+      { upsert: true, new: true },
+    )
     if (req.body.shopName || req.body.city || req.body.phone) {
       await Store.findByIdAndUpdate(storeId, {
         name: req.body.shopName,

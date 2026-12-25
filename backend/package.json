@@ -9,7 +9,10 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "seed": "node src/db/seed.js",
-    "set-admin-password": "node src/scripts/set-admin-password.js"
+    "set-admin-password": "node src/scripts/set-admin-password.js",
+    "add-store": "node src/scripts/add-store.js",
+    "attach-store-data": "node src/scripts/attach-store-data.js",
+    "test": "node --test src/tests/store-isolation.test.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

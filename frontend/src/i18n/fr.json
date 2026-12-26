@@ -67,7 +67,7 @@
       "owner": "Responsable",
       "staff": "Utilisateur"
     },
-    "teamReadOnly": "Seul le responsable peut ajouter un utilisateur.",
+    "teamReadOnly": "Seul le super administrateur peut ajouter un utilisateur.",
     "passwordMinStrong": "Le mot de passe doit contenir au moins 8 caractères.",
     "passwordMismatch": "Les mots de passe ne correspondent pas.",
     "changePasswordTitle": "Changer le mot de passe",
@@ -121,7 +121,13 @@
     "deleteTitle": "Supprimer définitivement",
     "deleteHint": "Cette action est définitive. Exportez d'abord les données, puis retapez le nom de la boutique.",
     "confirmName": "Retapez le nom de la boutique",
-    "deleteForever": "Supprimer définitivement"
+    "deleteForever": "Supprimer définitivement",
+    "users": "Utilisateurs",
+    "usersTitle": "Utilisateurs de la boutique",
+    "usersHint": "Ajoutez un utilisateur pour ce point de vente. Il devra changer son mot de passe à la première connexion.",
+    "addUser": "Ajouter l'utilisateur",
+    "userCreated": "Utilisateur ajouté.",
+    "noUsers": "Aucun utilisateur"
   },
   "dashboard": {
     "title": "Tableau de bord",

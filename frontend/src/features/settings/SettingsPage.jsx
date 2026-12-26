@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -10,16 +10,14 @@ import Skeleton from '../../components/ui/Skeleton'
 import { useAsync } from '../../hooks/useAsync'
 import { useAuth } from '../../app/AuthContext'
 import { getSettings, updateSettings } from '../../services/settingsService'
-import { createUser, getUsers } from '../../services/userService'
+import { getUsers } from '../../services/userService'
 import { getApiErrorMessage } from '../../utils/apiError'
 
 export default function SettingsPage() {
   const { t, i18n } = useTranslation()
-  const { user, updateUser } = useAuth()
+  const { updateUser } = useAuth()
   const { data, loading, error, reload } = useAsync(() => getSettings(), [])
   const usersQuery = useAsync(() => getUsers(), [])
-  const [member, setMember] = useState({ name: '', password: '' })
-  const canManageTeam = user?.role === 'owner' || user?.role === 'admin'
   const hydrated = useRef(false)
   const { register, handleSubmit, reset, formState: { isSubmitting } } = useForm({
     defaultValues: { shopName: '', city: '', phone: '', currency: 'TND', language: 'fr' },
@@ -40,18 +38,6 @@ export default function SettingsPage() {
       if (values.shopName) updateUser({ storeName: values.shopName })
       toast.success(t('crud.updated'))
       reload()
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
-    }
-  }
-
-  const onAddMember = async (event) => {
-    event.preventDefault()
-    try {
-      await createUser(member)
-      toast.success(t('auth.memberCreated'))
-      setMember({ name: '', password: '' })
-      usersQuery.reload()
     } catch (err) {
       toast.error(getApiErrorMessage(err, t('common.error')))
     }
@@ -86,7 +72,7 @@ export default function SettingsPage() {
       <section className="max-w-xl space-y-4 rounded-[28px] border border-white/70 bg-surface p-5">
         <div>
           <h2 className="font-display text-xl font-bold">{t('auth.teamTitle')}</h2>
-          <p className="mt-1 text-sm text-muted">{canManageTeam ? t('auth.teamSubtitle') : t('auth.teamReadOnly')}</p>
+          <p className="mt-1 text-sm text-muted">{t('auth.teamReadOnly')}</p>
         </div>
         <ul className="space-y-2">
           {(usersQuery.data || []).map((item) => (
@@ -96,22 +82,6 @@ export default function SettingsPage() {
             </li>
           ))}
         </ul>
-        {canManageTeam ? (
-          <form className="grid gap-3" onSubmit={onAddMember}>
-            <Input
-              label={t('auth.name')}
-              value={member.name}
-              onChange={(event) => setMember({ ...member, name: event.target.value })}
-            />
-            <Input
-              label={t('auth.password')}
-              type="password"
-              value={member.password}
-              onChange={(event) => setMember({ ...member, password: event.target.value })}
-            />
-            <Button type="submit">{t('auth.addMember')}</Button>
-          </form>
-        ) : null}
       </section>
     </div>
   )

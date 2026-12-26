@@ -35,6 +35,16 @@ export async function resetSuperAdminStorePassword(id, temporaryPassword) {
   return data
 }
 
+export async function getSuperAdminStoreUsers(id) {
+  const { data } = await api.get(`/superadmin/stores/${id}/users`)
+  return data
+}
+
+export async function createSuperAdminStoreUser(id, payload) {
+  const { data } = await api.post(`/superadmin/stores/${id}/users`, payload)
+  return data
+}
+
 export async function extendSuperAdminStore(id, subscriptionEndsAt) {
   const { data } = await api.patch(`/superadmin/stores/${id}/subscription`, { subscriptionEndsAt })
   return data

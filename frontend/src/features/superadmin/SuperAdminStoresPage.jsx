@@ -12,9 +12,11 @@ import EmptyState from '../../components/ui/EmptyState'
 import { useAsync } from '../../hooks/useAsync'
 import {
   createSuperAdminStore,
+  createSuperAdminStoreUser,
   deleteSuperAdminStore,
   exportSuperAdminStore,
   extendSuperAdminStore,
+  getSuperAdminStoreUsers,
   getSuperAdminStores,
   reactivateSuperAdminStore,
   resetSuperAdminStorePassword,
@@ -42,9 +44,26 @@ export default function SuperAdminStoresPage() {
   const [resetStore, setResetStore] = useState(null)
   const [extendStore, setExtendStore] = useState(null)
   const [deleteStore, setDeleteStore] = useState(null)
+  const [usersStore, setUsersStore] = useState(null)
+  const [storeUsers, setStoreUsers] = useState([])
+  const [usersLoading, setUsersLoading] = useState(false)
   const [form, setForm] = useState(emptyForm)
   const [confirmName, setConfirmName] = useState('')
   const [busy, setBusy] = useState(false)
+
+  const openUsers = async (store) => {
+    setUsersStore(store)
+    setForm({ ...emptyForm, adminName: '', temporaryPassword: '' })
+    setUsersLoading(true)
+    try {
+      setStoreUsers(await getSuperAdminStoreUsers(store.id))
+    } catch (err) {
+      setStoreUsers([])
+      toast.error(getApiErrorMessage(err, t('common.error')))
+    } finally {
+      setUsersLoading(false)
+    }
+  }
 
   const rows = data || []
 
@@ -182,6 +201,9 @@ export default function SuperAdminStoresPage() {
                     {t('superadmin.suspend')}
                   </Button>
                 )}
+                <Button size="sm" variant="secondary" onClick={() => openUsers(row)}>
+                  {t('superadmin.users')}
+                </Button>
                 <Button
                   size="sm"
                   variant="secondary"
@@ -283,6 +305,58 @@ export default function SuperAdminStoresPage() {
           <Input label={t('superadmin.name')} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
           <Input label={t('superadmin.city')} value={form.city} onChange={(event) => setForm({ ...form, city: event.target.value })} />
           <Input label={t('superadmin.phone')} value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} />
+        </div>
+      </Modal>
+
+      <Modal
+        open={Boolean(usersStore)}
+        title={t('superadmin.usersTitle')}
+        onClose={() => setUsersStore(null)}
+        footer={
+          <Button
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                await createSuperAdminStoreUser(usersStore.id, {
+                  name: form.adminName,
+                  temporaryPassword: form.temporaryPassword,
+                })
+                setForm({ ...emptyForm, adminName: '', temporaryPassword: '' })
+                setStoreUsers(await getSuperAdminStoreUsers(usersStore.id))
+              }, 'superadmin.userCreated')
+            }
+          >
+            {t('superadmin.addUser')}
+          </Button>
+        }
+      >
+        <p className="text-sm text-muted">{t('superadmin.usersHint')}</p>
+        {usersLoading ? (
+          <Skeleton className="mt-3 h-20" />
+        ) : storeUsers.length === 0 ? (
+          <p className="mt-3 text-sm text-muted">{t('superadmin.noUsers')}</p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {storeUsers.map((item) => (
+              <li key={item.id} className="flex items-center justify-between rounded-2xl bg-white/70 px-3 py-2 text-sm">
+                <span>{item.name}</span>
+                <span className="text-muted">{t(`auth.role.${item.role === 'staff' ? 'staff' : 'owner'}`)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-4 space-y-3">
+          <Input
+            label={t('superadmin.name')}
+            value={form.adminName}
+            onChange={(event) => setForm({ ...form, adminName: event.target.value })}
+          />
+          <Input
+            label={t('superadmin.temporaryPassword')}
+            type="password"
+            value={form.temporaryPassword}
+            onChange={(event) => setForm({ ...form, temporaryPassword: event.target.value })}
+          />
         </div>
       </Modal>
 

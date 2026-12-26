@@ -54,6 +54,7 @@
     "submit": "دخول",
     "submitting": "جارٍ الدخول…",
     "error": "الاسم أو كلمة المرور غير صحيحة.",
+    "tooManyAttempts": "محاولات كثيرة. أعيدوا المحاولة بعد 15 دقيقة.",
     "requiredUsername": "المعرّف إلزامي.",
     "requiredName": "الاسم إلزامي.",
     "requiredPassword": "كلمة المرور إلزامية.",

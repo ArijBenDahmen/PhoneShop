@@ -144,14 +144,36 @@ test('une boutique suspendue ou expirée est bloquée par le backend', async () 
   await Store.findByIdAndUpdate(STORE_ID, { status: 'active', subscriptionEndsAt: '2027-12-31' })
 })
 
-test('le site ne peut pas créer un superadmin', async () => {
+test('un responsable de boutique ne peut pas ajouter un utilisateur', async () => {
   const session = await login('AdminSaShop', PASSWORD)
   assert.equal(session.status, 200)
   const created = await api(session.body.token, '/api/users', {
     method: 'POST',
     body: JSON.stringify({ name: 'FauxSuper', password: 'TempPass12', role: 'superadmin' }),
   })
+  assert.equal(created.status, 403)
+})
+
+test('le superadmin peut ajouter un utilisateur de boutique', async () => {
+  const shop = await login('AdminSaShop', PASSWORD)
+  const blocked = await api(shop.body.token, `/api/superadmin/stores/${STORE_ID}/users`, {
+    method: 'POST',
+    body: JSON.stringify({ name: 'VendeurSa', temporaryPassword: 'TempPass12' }),
+  })
+  assert.equal(blocked.status, 403)
+
+  const session = await login('SuperAdminTest', SUPER_PASSWORD)
+  assert.equal(session.status, 200)
+  const created = await api(session.body.token, `/api/superadmin/stores/${STORE_ID}/users`, {
+    method: 'POST',
+    body: JSON.stringify({ name: 'VendeurSa', temporaryPassword: 'TempPass12' }),
+  })
   assert.equal(created.status, 201)
   assert.equal(created.body.role, 'staff')
-  await User.deleteMany({ username: 'FauxSuper' })
+  assert.equal(created.body.mustChangePassword, true)
+
+  const listed = await api(session.body.token, `/api/superadmin/stores/${STORE_ID}/users`)
+  assert.equal(listed.status, 200)
+  assert.equal(listed.body.some((row) => row.name === 'VendeurSa' && row.role === 'staff'), true)
+  await User.deleteMany({ username: 'VendeurSa' })
 })

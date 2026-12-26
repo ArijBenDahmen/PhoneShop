@@ -2,6 +2,7 @@ import { Router } from 'express'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import { z } from 'zod'
+import { rateLimit } from 'express-rate-limit'
 import { config } from '../config.js'
 import { Store, User } from '../db/models.js'
 import { getStoreById, getUserByLogin } from '../db/queries.js'
@@ -19,6 +20,17 @@ const loginSchema = z.object({
   password: z.string().min(1),
 })
 
+// 10 essais ratés par nom de compte, puis blocage 15 minutes
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: (req) => String(req.body?.name || req.body?.username || '').trim().toLowerCase(),
+  message: { message: 'Trop d’essais. Réessayez dans 15 minutes.', code: 'TOO_MANY_ATTEMPTS' },
+})
+
 function signUser(user) {
   return jwt.sign({ sub: user._id, role: user.role, storeId: user.storeId || null }, config.jwtSecret, {
     expiresIn: config.jwtExpiresIn,
@@ -27,6 +39,7 @@ function signUser(user) {
 
 router.post(
   '/login',
+  loginLimiter,
   validate(loginSchema),
   asyncHandler(async (req, res) => {
     const login = req.body.name || req.body.username

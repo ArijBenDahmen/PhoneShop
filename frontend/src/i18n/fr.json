@@ -54,6 +54,7 @@
     "submit": "Se connecter",
     "submitting": "Connexion…",
     "error": "Nom ou mot de passe incorrect.",
+    "tooManyAttempts": "Trop d’essais. Réessayez dans 15 minutes.",
     "requiredUsername": "L'identifiant est obligatoire.",
     "requiredName": "Le nom est obligatoire.",
     "requiredPassword": "Le mot de passe est obligatoire.",

@@ -51,7 +51,8 @@ export default function LoginPage() {
       const redirectTo = location.state?.from?.pathname || '/'
       navigate(redirectTo, { replace: true })
     } catch (err) {
-      setFormError(getApiErrorMessage(err, t('auth.error')))
+      const code = err?.response?.data?.code
+      setFormError(code === 'TOO_MANY_ATTEMPTS' ? t('auth.tooManyAttempts') : getApiErrorMessage(err, t('auth.error')))
     }
   }
 

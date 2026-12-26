@@ -6,6 +6,7 @@ import { getProductRow, listProducts } from '../db/queries.js'
 import { validate } from '../middleware/validate.js'
 import { asyncHandler, badRequest, notFound } from '../utils/http.js'
 import { stockStatus } from '../utils/money.js'
+import { inTransaction } from '../db/transaction.js'
 import { applyStockChange, movementDate } from '../utils/stock.js'
 import { tenantFilter } from '../tenant.js'
 
@@ -82,7 +83,7 @@ router.post(
   '/movements',
   validate(movementSchema),
   asyncHandler(async (req, res) => {
-    res.status(201).json(await createMovement(req.body, 'manual'))
+    res.status(201).json(await inTransaction(() => createMovement(req.body, 'manual')))
   }),
 )
 
@@ -102,16 +103,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const type = req.body.type || 'adjust'
     const quantity = type === 'adjust' ? req.body.quantity : Math.abs(req.body.quantity)
-    res.json(
-      await createMovement(
-        {
-          ...req.body,
-          type,
-          quantity,
-        },
-        'manual',
-      ),
-    )
+    res.json(await inTransaction(() => createMovement({ ...req.body, type, quantity }, 'manual')))
   }),
 )
 

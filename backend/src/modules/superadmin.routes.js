@@ -20,6 +20,7 @@ import { validate } from '../middleware/validate.js'
 import { asyncHandler, badRequest, notFound } from '../utils/http.js'
 import { createId } from '../utils/ids.js'
 import { addYearsIso, isSubscriptionExpired, todayIsoDate } from '../utils/subscription.js'
+import { mapUser } from '../db/mappers.js'
 
 const router = Router()
 
@@ -195,6 +196,42 @@ router.patch(
     const store = await getStoreOrThrow(req.params.id)
     await Store.findByIdAndUpdate(store._id, { status: 'active' })
     res.json(await mapStoreRow(await Store.findById(store._id).lean()))
+  }),
+)
+
+router.get(
+  '/stores/:id/users',
+  asyncHandler(async (req, res) => {
+    const store = await getStoreOrThrow(req.params.id)
+    const rows = await User.find({ storeId: store._id }).sort({ name: 1 }).lean()
+    res.json(rows.map((row) => mapUser(row, store)))
+  }),
+)
+
+router.post(
+  '/stores/:id/users',
+  validate(
+    z.object({
+      name: z.string().min(2),
+      temporaryPassword: z.string().min(8),
+    }),
+  ),
+  asyncHandler(async (req, res) => {
+    const store = await getStoreOrThrow(req.params.id)
+    const name = req.body.name.trim()
+    const existing = await User.findOne({ $or: [{ name }, { username: name }] }).lean()
+    if (existing) throw badRequest('Ce nom est déjà utilisé.', 'NAME_TAKEN')
+
+    const user = await User.create({
+      _id: createId('u'),
+      storeId: store._id,
+      username: name,
+      name,
+      passwordHash: await bcrypt.hash(req.body.temporaryPassword, 10),
+      role: 'staff',
+      mustChangePassword: true,
+    })
+    res.status(201).json(mapUser(user.toObject(), store))
   }),
 )
 

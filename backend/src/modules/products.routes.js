@@ -6,6 +6,7 @@ import { getProductRow, listProducts } from '../db/queries.js'
 import { validate } from '../middleware/validate.js'
 import { asyncHandler, notFound } from '../utils/http.js'
 import { createId } from '../utils/ids.js'
+import { inTransaction } from '../db/transaction.js'
 import { tenantFilter, withStore } from '../tenant.js'
 import { stockStatus } from '../utils/money.js'
 import {
@@ -170,22 +171,25 @@ router.post(
   asyncHandler(async (req, res) => {
     const payload = catalogPayload(req.body)
     await assertProductUniques(uniqueFields(payload))
-    const id = createId('p')
-    const created = await Product.create(withStore({
-      _id: id,
-      ...Object.fromEntries(Object.entries(payload).filter(([, value]) => value !== undefined)),
-      quantity: 0,
-    }))
-    if (payload.quantity > 0) {
-      await applyStockChange({
-        product: created.toObject(),
-        delta: payload.quantity,
-        type: 'in',
-        reason: 'product_create',
-        source: 'product',
-      })
-    }
-    res.status(201).json(mapProduct(await getProductRow(id)))
+    const productId = await inTransaction(async () => {
+      const id = createId('p')
+      const created = await Product.create(withStore({
+        _id: id,
+        ...Object.fromEntries(Object.entries(payload).filter(([, value]) => value !== undefined)),
+        quantity: 0,
+      }))
+      if (payload.quantity > 0) {
+        await applyStockChange({
+          product: created.toObject(),
+          delta: payload.quantity,
+          type: 'in',
+          reason: 'product_create',
+          source: 'product',
+        })
+      }
+      return id
+    })
+    res.status(201).json(mapProduct(await getProductRow(productId)))
   }),
 )
 
@@ -198,27 +202,29 @@ router.put(
     salePrice: z.number().nonnegative().optional(),
   })),
   asyncHandler(async (req, res) => {
-    const current = await getProductRow(req.params.id)
-    if (!current) throw notFound('Produit introuvable')
-    const payload = catalogPayload(req.body, current)
-    await assertProductUniques(uniqueFields(payload), current._id)
+    await inTransaction(async () => {
+      const current = await getProductRow(req.params.id)
+      if (!current) throw notFound('Produit introuvable')
+      const payload = catalogPayload(req.body, current)
+      await assertProductUniques(uniqueFields(payload), current._id)
 
-    const nextQty = payload.quantity
-    payload.quantity = current.quantity
-    await persistProduct(current._id, payload, { unsetEmpty: true })
+      const nextQty = payload.quantity
+      payload.quantity = current.quantity
+      await persistProduct(current._id, payload, { unsetEmpty: true })
 
-    if (nextQty !== current.quantity) {
-      const fresh = await getProductRow(current._id)
-      await applyStockChange({
-        product: fresh,
-        delta: nextQty - current.quantity,
-        type: nextQty > current.quantity ? 'in' : 'out',
-        reason: 'product_update',
-        source: 'product',
-      })
-    }
+      if (nextQty !== current.quantity) {
+        const fresh = await getProductRow(current._id)
+        await applyStockChange({
+          product: fresh,
+          delta: nextQty - current.quantity,
+          type: nextQty > current.quantity ? 'in' : 'out',
+          reason: 'product_update',
+          source: 'product',
+        })
+      }
+    })
 
-    res.json(mapProduct(await getProductRow(current._id)))
+    res.json(mapProduct(await getProductRow(req.params.id)))
   }),
 )
 

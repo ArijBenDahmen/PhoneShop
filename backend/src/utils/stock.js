@@ -44,13 +44,21 @@ export async function applyStockChange({
     throw badRequest('Le motif est obligatoire.', 'REASON_REQUIRED')
   }
 
-  const nextQty = product.quantity + change
-  if (nextQty < 0) {
-    throw badRequest('Le stock ne peut pas devenir négatif.', 'NEGATIVE_STOCK')
-  }
-  assertImeiQuantity(product.imei, nextQty)
+  // la base vérifie la quantité et la modifie en une seule opération
+  const condition = { _id: product._id }
+  if (change < 0) condition.quantity = { $gte: -change }
+  else if (product.imei) condition.quantity = { $lte: 1 - change }
 
-  const updated = await Product.findOneAndUpdate(tenantFilter({ _id: product._id }), { quantity: nextQty }, { new: true }).lean()
+  const updated = await Product.findOneAndUpdate(
+    tenantFilter(condition),
+    { $inc: { quantity: change } },
+    { new: true },
+  ).lean()
+  if (!updated) {
+    if (change < 0) throw badRequest('Le stock ne peut pas devenir négatif.', 'NEGATIVE_STOCK')
+    assertImeiQuantity(product.imei, 2)
+  }
+  const nextQty = updated.quantity
   await StockMovement.create(withStore({
     _id: createId('mv'),
     productId: product._id,

@@ -56,7 +56,7 @@ export default function LoginPage() {
   }
 
   return (
-    <section className="rounded-[32px] border border-white/70 bg-surface/90 p-6 shadow-[0_20px_50px_rgba(28,20,16,0.08)] sm:p-8">
+    <section className="rise rounded-[32px] bg-surface p-6 sm:p-8">
       <div className="mb-6 hidden justify-end lg:flex">
         <button
           type="button"

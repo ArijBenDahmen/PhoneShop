@@ -15,19 +15,19 @@ export default function QuickActions() {
   return (
     <section>
       <h2 className="mb-3 text-sm font-semibold text-ink">{t('dashboard.quickActions')}</h2>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="stagger grid grid-cols-2 gap-4 lg:grid-cols-4">
         {actions.map((action) => {
           const Icon = action.icon
           return (
             <Link
               key={action.key}
               to={action.to}
-              className="flex items-center gap-3 rounded-[24px] border border-white/70 bg-surface px-4 py-3 shadow-[0_12px_30px_rgba(28,20,16,0.05)] transition-colors hover:border-primary hover:bg-primary-soft"
+              className="lift group flex items-center gap-3 rounded-3xl bg-surface px-4 py-4"
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft text-primary">
+              <span className="accent flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6">
                 <Icon size={18} />
               </span>
-              <span className="text-sm font-medium text-ink">{t(`dashboard.${action.key}`)}</span>
+              <span className="text-sm font-semibold text-ink">{t(`dashboard.${action.key}`)}</span>
             </Link>
           )
         })}

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   Banknote,
@@ -10,7 +11,7 @@ import {
   Wallet,
   Wrench,
 } from 'lucide-react'
-import PageHeader from '../../components/ui/PageHeader'
+import ProductArt from '../../components/ProductArt'
 import StatCard from '../../components/ui/StatCard'
 import Skeleton from '../../components/ui/Skeleton'
 import Button from '../../components/ui/Button'
@@ -37,7 +38,20 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t('dashboard.title')} subtitle={t('dashboard.subtitle')} />
+      <section className="hero rise flex items-center justify-between gap-6 p-6 sm:p-8">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-white/85">{t('dashboard.salesToday')}</p>
+          <p className="font-display mt-1 text-4xl font-extrabold">{stats ? money(stats.salesToday) : '…'}</p>
+          <p className="mt-2 max-w-md text-sm text-white/85">{t('dashboard.subtitle')}</p>
+          <Link
+            to="/pos"
+            className="mt-5 inline-flex h-11 items-center rounded-full bg-white px-6 text-sm font-bold text-primary transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary-soft"
+          >
+            {t('dashboard.newSale')}
+          </Link>
+        </div>
+        <ProductArt product={{ category: 'smartphone' }} className="float me-4 hidden h-44 w-44 shrink-0 drop-shadow-2xl sm:block" />
+      </section>
 
       <QuickActions />
 
@@ -49,7 +63,7 @@ export default function DashboardPage() {
           </Button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {statsQuery.loading || !stats
             ? Array.from({ length: 11 }).map((_, index) => <Skeleton key={index} className="h-24" />)
             : (

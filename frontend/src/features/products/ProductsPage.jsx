@@ -11,6 +11,7 @@ import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 import Select from '../../components/ui/Select'
 import Modal from '../../components/ui/Modal'
+import ProductArt from '../../components/ProductArt'
 import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import DataTable from '../../components/ui/DataTable'
 import Badge, { statusTone } from '../../components/ui/Badge'
@@ -221,7 +222,17 @@ export default function ProductsPage() {
 
   const columns = [
     { key: 'sku', label: t('catalog.code'), sortable: true },
-    { key: 'name', label: t('crud.name'), sortable: true },
+    {
+      key: 'name',
+      label: t('crud.name'),
+      sortable: true,
+      render: (row) => (
+        <span className="inline-flex items-center gap-3">
+          <ProductArt product={row} className="h-11 w-11 shrink-0 rounded-xl bg-primary-soft p-1" />
+          <span className="font-semibold">{row.name}</span>
+        </span>
+      ),
+    },
     {
       key: 'category',
       label: t('crud.category'),

@@ -11,11 +11,11 @@ const iconTones = {
 
 export default function StatCard({ label, value, icon: Icon, tone = 'primary', hint }) {
   return (
-    <article className="rounded-[28px] border border-white/70 bg-surface/90 p-5 shadow-[0_16px_40px_rgba(28,20,16,0.06)]">
-      <div className="flex items-start justify-between gap-3">
+    <article className="lift rounded-3xl bg-surface p-5">
+      <div className="flex flex-col-reverse gap-3">
         <div className="min-w-0">
           <p className="text-sm text-muted">{label}</p>
-          <p className="mt-3 truncate font-display text-2xl font-bold text-ink">{value}</p>
+          <p className="mt-1 break-words font-display text-2xl font-extrabold text-ink">{value}</p>
           {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
         </div>
         {Icon ? (

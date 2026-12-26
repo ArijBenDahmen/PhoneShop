@@ -20,7 +20,7 @@ export default function Input({
           ref={ref}
           id={inputId}
           className={cn(
-            'h-12 w-full rounded-2xl border bg-white/80 px-4 text-sm text-ink outline-none transition-colors placeholder:text-muted',
+            'h-12 w-full rounded-2xl border bg-white/80 shadow-sm px-4 text-sm text-ink outline-none transition-colors placeholder:text-muted',
             error ? 'border-danger focus:border-danger' : 'border-line focus:border-primary',
             endAdornment ? 'pe-11' : '',
             className,

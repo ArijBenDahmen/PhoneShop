@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ScanLine } from 'lucide-react'
+import { Plus, ScanLine } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import PageHeader from '../../components/ui/PageHeader'
@@ -7,6 +7,7 @@ import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 import Select from '../../components/ui/Select'
 import Modal from '../../components/ui/Modal'
+import ProductArt from '../../components/ProductArt'
 import { createSale } from '../../services/saleService'
 import { createClient, getClients } from '../../services/clientService'
 import { getProducts } from '../../services/productService'
@@ -32,6 +33,7 @@ export default function PosPage() {
   const { t, i18n } = useTranslation()
   const scanRef = useRef(null)
   const [products, setProducts] = useState([])
+  const [shelfCategory, setShelfCategory] = useState('')
   const [clients, setClients] = useState([])
   const [shop, setShop] = useState(null)
   const [scan, setScan] = useState('')
@@ -79,6 +81,20 @@ export default function PosPage() {
       )
       .slice(0, 8)
   }, [products, scan])
+
+  const shelf = useMemo(() => {
+    const query = scan.trim().toLowerCase()
+    return products
+      .filter((product) => !shelfCategory || product.category === shelfCategory)
+      .filter(
+        (product) =>
+          !query ||
+          [product.name, product.sku, product.reference, product.barcode, product.imei, product.brand, product.model]
+            .filter(Boolean)
+            .some((field) => String(field).toLowerCase().includes(query)),
+      )
+      .slice(0, 24)
+  }, [products, scan, shelfCategory])
 
   const addProduct = (product) => {
     if (!product) return
@@ -202,7 +218,7 @@ export default function PosPage() {
         <PageHeader title={t('pages.pos.title')} subtitle={t('pages.pos.subtitle')} />
         <div className="grid gap-4 xl:grid-cols-[1.3fr_0.7fr]">
           <section className="space-y-4">
-            <form onSubmit={onScanSubmit} className="rounded-[28px] border border-white/70 bg-surface p-4">
+            <form onSubmit={onScanSubmit} className="rounded-3xl bg-surface p-4">
               <Input
                 ref={scanRef}
                 label={t('pos.scanLabel')}
@@ -212,30 +228,52 @@ export default function PosPage() {
                 placeholder={t('pos.scanPlaceholder')}
                 autoComplete="off"
               />
-              {searchHits.length ? (
-                <ul className="mt-3 divide-y divide-line rounded-xl border border-line">
-                  {searchHits.map((product) => (
-                    <li key={product.id}>
-                      <button
-                        type="button"
-                        className="flex w-full items-center justify-between gap-3 px-3 py-2 text-start text-sm hover:bg-slate-50"
-                        onClick={() => addProduct(product)}
-                      >
-                        <span>
-                          {product.name}
-                          <span className="ms-2 text-muted">{product.sku}</span>
-                        </span>
-                        <span>
-                          {formatCurrency(product.salePrice, i18n.language)} · {product.quantity}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
             </form>
 
-            <div className="overflow-hidden rounded-[28px] border border-white/70 bg-surface">
+            <div className="flex flex-wrap gap-2">
+              {[
+                ['', t('catalog.allCategories')],
+                ['smartphone', t('crud.smartphone')],
+                ['accessory', t('crud.accessory')],
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={shelfCategory === value}
+                  onClick={() => setShelfCategory(value)}
+                  className={`rounded-full px-5 py-2.5 text-sm font-semibold transition-all duration-300 ${shelfCategory === value ? 'accent' : 'bg-white/70 hover:bg-primary-soft hover:text-primary'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-4">
+              {shelf.map((product) => (
+                <button
+                  key={product.id}
+                  type="button"
+                  onClick={() => addProduct(product)}
+                  className="lift group flex flex-col rounded-3xl bg-surface p-2.5 text-start active:scale-95"
+                >
+                  <span className="flex aspect-[4/3] w-full items-center justify-center rounded-2xl bg-gradient-to-b from-white to-primary-soft">
+                    <ProductArt product={product} className="h-4/5 w-4/5 drop-shadow-lg transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-3" />
+                  </span>
+                  <span className="mt-2 line-clamp-2 px-1 text-sm font-bold text-ink">{product.name}</span>
+                  <span className={`px-1 text-xs font-semibold ${product.quantity > 0 ? 'text-success' : 'text-danger'}`}>
+                    {product.quantity > 0 ? `${t('crud.qty')} : ${product.quantity}` : t('pos.outOfStock')}
+                  </span>
+                  <span className="mt-auto flex items-center justify-between gap-2 px-1 pt-2">
+                    <span className="text-sm font-extrabold">{formatCurrency(product.salePrice, i18n.language)}</span>
+                    <span className="accent flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform duration-300 group-hover:rotate-90">
+                      <Plus size={18} />
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <div className="overflow-hidden rounded-3xl bg-surface">
               <table className="hidden w-full text-sm md:table">
                 <thead className="bg-white/50 text-muted">
                   <tr>
@@ -316,7 +354,7 @@ export default function PosPage() {
             </div>
           </section>
 
-          <aside className="space-y-4 rounded-[28px] border border-white/70 bg-surface p-4">
+          <aside className="space-y-4 self-start rounded-3xl bg-surface p-5 xl:sticky xl:top-24">
             <Select label={t('crud.client')} value={clientId} onChange={(event) => setClientId(event.target.value)}>
               <option value="">{t('pos.walkIn')}</option>
               {clients.map((client) => (
@@ -344,7 +382,7 @@ export default function PosPage() {
             />
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between"><dt>{t('pos.subtotal')}</dt><dd>{formatCurrency(subtotal, i18n.language)}</dd></div>
-              <div className="flex justify-between font-semibold"><dt>{t('pos.total')}</dt><dd>{formatCurrency(total, i18n.language)}</dd></div>
+              <div className="flex flex-wrap items-center justify-between gap-x-3 border-y border-line py-3 text-xl font-extrabold"><dt>{t('pos.total')}</dt><dd>{formatCurrency(total, i18n.language)}</dd></div>
               <div className="flex justify-between"><dt>{t('pos.remainingDue')}</dt><dd>{formatCurrency(remainingDue, i18n.language)}</dd></div>
               <div className="flex justify-between"><dt>{t('pos.changeDue')}</dt><dd>{formatCurrency(changeDue, i18n.language)}</dd></div>
             </dl>

@@ -21,24 +21,24 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
 
       <aside
         className={cn(
-          'fixed inset-y-3 start-3 z-40 flex w-72 flex-col rounded-[32px] bg-navy text-white shadow-[0_24px_60px_rgba(28,20,16,0.28)] transition-transform duration-200',
-          'lg:static lg:translate-x-0',
+          'fixed inset-y-3 start-3 z-40 flex w-72 flex-col rounded-[32px] bg-surface text-ink transition-transform duration-300 max-lg:!bg-surface',
+          'lg:sticky lg:start-auto lg:top-4 lg:h-[calc(100vh-2rem)] lg:translate-x-0',
           mobileOpen ? 'translate-x-0' : 'max-lg:ltr:-translate-x-[120%] max-lg:rtl:translate-x-[120%]',
         )}
       >
         <div className="flex items-start justify-between gap-2 px-5 pb-4 pt-5">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary">
+            <span className="flex h-11 w-11 items-center justify-center accent rounded-2xl">
               <Smartphone size={18} />
             </span>
             <div className="min-w-0">
               <p className="font-display truncate text-lg font-bold">{t('app.name')}</p>
-              <p className="truncate text-xs text-white/60">{user?.storeName || t('app.location')}</p>
+              <p className="truncate text-xs text-muted">{user?.storeName || t('app.location')}</p>
             </div>
           </div>
           <button
             type="button"
-            className="rounded-xl p-2 text-white/80 hover:bg-white/10 lg:hidden"
+            className="rounded-xl p-2 text-muted hover:bg-primary-soft lg:hidden"
             onClick={onCloseMobile}
             aria-label={t('nav.closeMenu')}
           >
@@ -57,8 +57,8 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
                 onClick={onCloseMobile}
                 className={({ isActive }) =>
                   cn(
-                    'flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm transition-colors',
-                    isActive ? 'bg-primary text-white' : 'text-white/75 hover:bg-white/10 hover:text-white',
+                    'flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-semibold transition-all duration-300',
+                    isActive ? 'accent' : 'text-muted hover:bg-primary-soft hover:text-primary hover:ps-5',
                   )
                 }
               >

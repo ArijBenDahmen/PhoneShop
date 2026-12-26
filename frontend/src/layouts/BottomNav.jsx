@@ -14,7 +14,7 @@ export default function BottomNav() {
   const { t } = useTranslation()
 
   return (
-    <nav className="fixed inset-x-3 bottom-3 z-30 grid grid-cols-4 rounded-[28px] border border-white/70 bg-navy p-2 text-white shadow-[0_18px_40px_rgba(28,20,16,0.28)] lg:hidden">
+    <nav className="fixed inset-x-3 bottom-3 z-30 grid grid-cols-4 rounded-[28px] bg-surface p-2 text-ink lg:hidden">
       {items.map((item) => {
         const Icon = item.icon
         return (
@@ -24,8 +24,8 @@ export default function BottomNav() {
             end={item.end}
             className={({ isActive }) =>
               cn(
-                'flex flex-col items-center gap-1 rounded-2xl px-2 py-2 text-[11px]',
-                isActive ? 'bg-primary text-white' : 'text-white/70',
+                'flex flex-col items-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-semibold transition-all active:scale-95',
+                isActive ? 'accent' : 'text-muted',
               )
             }
           >

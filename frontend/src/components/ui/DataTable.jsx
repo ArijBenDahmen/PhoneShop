@@ -17,7 +17,7 @@ export default function DataTable({
 
   return (
     <>
-      <div className="hidden overflow-hidden rounded-[28px] border border-white/70 bg-surface/90 shadow-[0_16px_40px_rgba(28,20,16,0.05)] md:block">
+      <div className="hidden overflow-x-auto rounded-[28px] border border-white/70 bg-surface/90 shadow-[0_16px_40px_rgba(28,20,16,0.05)] md:block">
         <table className="w-full text-sm">
           <thead className="bg-white/50 text-muted">
             <tr>

@@ -2,7 +2,7 @@ import { Route, Routes } from 'react-router-dom'
 import AppLayout from '../layouts/AppLayout'
 import AuthLayout from '../layouts/AuthLayout'
 import SuperAdminLayout from '../layouts/SuperAdminLayout'
-import ProtectedRoute, { StoreRoute, SuperAdminRoute } from './ProtectedRoute'
+import ProtectedRoute, { OwnerRoute, StoreRoute, SuperAdminRoute } from './ProtectedRoute'
 import LoginPage from '../features/auth/LoginPage'
 import ChangePasswordPage from '../features/auth/ChangePasswordPage'
 import SuperAdminDashboardPage from '../features/superadmin/SuperAdminDashboardPage'
@@ -50,10 +50,12 @@ export default function AppRouter() {
             <Route path="/repairs" element={<RepairsPage />} />
             <Route path="/clients" element={<ClientsPage />} />
             <Route path="/clients/:id" element={<ClientDetailPage />} />
-            <Route path="/suppliers" element={<SuppliersPage />} />
-            <Route path="/purchases" element={<PurchasesPage />} />
-            <Route path="/expenses" element={<ExpensesPage />} />
-            <Route path="/reports" element={<ReportsPage />} />
+            <Route element={<OwnerRoute />}>
+              <Route path="/suppliers" element={<SuppliersPage />} />
+              <Route path="/purchases" element={<PurchasesPage />} />
+              <Route path="/expenses" element={<ExpensesPage />} />
+              <Route path="/reports" element={<ReportsPage />} />
+            </Route>
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>

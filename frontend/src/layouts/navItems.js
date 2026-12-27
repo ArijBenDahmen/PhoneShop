@@ -21,12 +21,17 @@ export const navItems = [
   { to: '/sales', key: 'sales', icon: ShoppingCart },
   { to: '/repairs', key: 'repairs', icon: Wrench },
   { to: '/clients', key: 'clients', icon: Users },
-  { to: '/suppliers', key: 'suppliers', icon: Truck },
-  { to: '/purchases', key: 'purchases', icon: ShoppingBag },
-  { to: '/expenses', key: 'expenses', icon: Wallet },
-  { to: '/reports', key: 'reports', icon: BarChart3 },
+  { to: '/suppliers', key: 'suppliers', icon: Truck, ownerOnly: true },
+  { to: '/purchases', key: 'purchases', icon: ShoppingBag, ownerOnly: true },
+  { to: '/expenses', key: 'expenses', icon: Wallet, ownerOnly: true },
+  { to: '/reports', key: 'reports', icon: BarChart3, ownerOnly: true },
   { to: '/settings', key: 'settings', icon: Settings },
 ]
+
+export function visibleNavItems(user) {
+  const owner = user?.role === 'owner' || user?.role === 'admin'
+  return navItems.filter((item) => !item.ownerOnly || owner)
+}
 
 export const pageTitleKeys = {
   '/': 'dashboard.title',

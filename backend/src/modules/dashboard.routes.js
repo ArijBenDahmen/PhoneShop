@@ -3,6 +3,7 @@ import { listExpenses, listInvoices, listProducts, listRepairs, listSales } from
 import { asyncHandler } from '../utils/http.js'
 import { addDays, endOfDay, isSameDay, isSameMonth, monthKey, startOfDay, toInputDate, weekKey } from '../utils/dates.js'
 import { estimatedProfit, remainingDebt, repairAmount, stockStatus } from '../utils/money.js'
+import { isOwner } from '../utils/permissions.js'
 
 const router = Router()
 
@@ -17,14 +18,15 @@ function inRange(date, from, to) {
 
 router.get(
   '/stats',
-  asyncHandler(async (_req, res) => {
+  asyncHandler(async (req, res) => {
     const now = new Date()
+    const owner = isOwner(req.user)
     const [sales, expenses, products, repairs, invoices] = await Promise.all([
       listSales(),
-      listExpenses(),
+      owner ? listExpenses() : Promise.resolve([]),
       listProducts(),
       listRepairs(),
-      listInvoices(),
+      owner ? listInvoices() : Promise.resolve([]),
     ])
 
     const activeSales = sales.filter((sale) => !sale.cancelled)
@@ -54,17 +56,19 @@ router.get(
       repairsToday: repairsTodayTotal,
       repairsMonth: repairsMonthTotal,
       collections,
-      expenses: expensesTotal,
-      estimatedProfit: estimatedProfit({
-        salesTotal: salesMonthTotal,
-        costTotal: costMonth,
-        expensesTotal,
-        repairsTotal: repairsMonthTotal,
-      }),
+      expenses: owner ? expensesTotal : undefined,
+      estimatedProfit: owner
+        ? estimatedProfit({
+            salesTotal: salesMonthTotal,
+            costTotal: costMonth,
+            expensesTotal,
+            repairsTotal: repairsMonthTotal,
+          })
+        : undefined,
       productsCount: products.length,
       lowStock: products.filter((product) => stockStatus(product) === 'low').length,
       repairsInProgress: repairs.filter((repair) => ['pending', 'in_progress'].includes(repair.status)).length,
-      supplierDebts: sumBy(invoices, remainingDebt),
+      supplierDebts: owner ? sumBy(invoices, remainingDebt) : undefined,
     })
   }),
 )
@@ -110,9 +114,14 @@ router.get(
 
 router.get(
   '/alerts',
-  asyncHandler(async (_req, res) => {
+  asyncHandler(async (req, res) => {
     const now = new Date()
-    const [products, invoices, repairs] = await Promise.all([listProducts(), listInvoices(), listRepairs()])
+    const owner = isOwner(req.user)
+    const [products, invoices, repairs] = await Promise.all([
+      listProducts(),
+      owner ? listInvoices() : Promise.resolve([]),
+      listRepairs(),
+    ])
 
     const lowStock = products
       .filter((product) => stockStatus(product) === 'low')

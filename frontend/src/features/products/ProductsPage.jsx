@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Eye, History, Package, Plus } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Camera, Eye, History, Package, Plus, ScanLine } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import PageHeader from '../../components/ui/PageHeader'
@@ -12,6 +12,7 @@ import Input from '../../components/ui/Input'
 import Select from '../../components/ui/Select'
 import Modal from '../../components/ui/Modal'
 import ProductArt from '../../components/ProductArt'
+import BarcodeScanner from '../../components/BarcodeScanner'
 import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import DataTable from '../../components/ui/DataTable'
 import Badge, { statusTone } from '../../components/ui/Badge'
@@ -22,15 +23,21 @@ import { useAsync } from '../../hooks/useAsync'
 import {
   activateProduct,
   createProduct,
+  createProductCategory,
   deactivateProduct,
+  getProductCategories,
   getProductHistory,
   getProducts,
+  lookupProductCode,
   updateProduct,
 } from '../../services/productService'
 import { formatCurrency, formatDate } from '../../utils/format'
 import { getApiErrorMessage } from '../../utils/apiError'
-import { movementReasonLabel, movementSourceLabel, stockStatusKey } from '../../utils/catalog'
+import { categoryLabel, movementReasonLabel, movementSourceLabel, stockStatusKey } from '../../utils/catalog'
+import { compressImageToLimit } from '../../utils/image'
 import { filterRows } from '../shared/filterRows'
+import { useAuth } from '../../app/AuthContext'
+import { isOwner } from '../../utils/permissions'
 
 const PAGE_SIZE = 8
 
@@ -48,10 +55,11 @@ const emptyValues = {
   capacity: '',
   warranty: '',
   purchaseDate: '',
-  purchasePrice: 0,
-  salePrice: 0,
+  purchasePrice: '',
+  salePrice: '',
   quantity: 0,
   minQuantity: 0,
+  photo: '',
 }
 
 function compareValues(a, b, dir) {
@@ -65,9 +73,17 @@ function compareValues(a, b, dir) {
     : String(right).localeCompare(String(left), undefined, { numeric: true })
 }
 
+function looksLikeImei(code) {
+  return /^\d{14,16}$/.test(code)
+}
+
 export default function ProductsPage() {
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
+  const { user } = useAuth()
+  const owner = isOwner(user)
   const { data, loading, error, reload } = useAsync(() => getProducts(), [])
+  const categoriesQuery = useAsync(() => getProductCategories(), [])
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
   const [condition, setCondition] = useState('')
@@ -80,6 +96,12 @@ export default function ProductsPage() {
   const [statusTarget, setStatusTarget] = useState(null)
   const [historyProduct, setHistoryProduct] = useState(null)
   const [historyRows, setHistoryRows] = useState([])
+  const [scanOpen, setScanOpen] = useState(false)
+  const [scanTarget, setScanTarget] = useState('page')
+  const [newCategory, setNewCategory] = useState('')
+  const [showDetails, setShowDetails] = useState(false)
+
+  const categories = categoriesQuery.data || ['smartphone', 'accessory']
 
   const schema = useMemo(
     () =>
@@ -98,17 +120,20 @@ export default function ProductsPage() {
           capacity: z.string().optional(),
           warranty: z.string().optional(),
           purchaseDate: z.string().optional(),
-          purchasePrice: z.coerce.number().nonnegative(t('catalog.priceInvalid')),
+          purchasePrice: owner
+            ? z.coerce.number().nonnegative(t('catalog.priceInvalid'))
+            : z.union([z.literal(''), z.coerce.number().nonnegative(t('catalog.priceInvalid'))]),
           salePrice: z.coerce.number().nonnegative(t('catalog.priceInvalid')),
           quantity: z.coerce.number().int(t('catalog.quantityInvalid')).nonnegative(t('catalog.quantityInvalid')),
           minQuantity: z.coerce.number().int(t('catalog.quantityInvalid')).nonnegative(t('catalog.quantityInvalid')),
+          photo: z.string().optional(),
         })
         .superRefine((values, ctx) => {
           if (values.imei?.trim() && values.quantity !== 0 && values.quantity !== 1) {
             ctx.addIssue({ code: 'custom', path: ['quantity'], message: t('catalog.imeiQuantity') })
           }
         }),
-    [t],
+    [owner, t],
   )
 
   const {
@@ -116,10 +141,17 @@ export default function ProductsPage() {
     handleSubmit,
     reset,
     watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(schema), defaultValues: emptyValues })
 
   const imeiValue = watch('imei')
+  const photoValue = watch('photo')
+  const categoryValue = watch('category')
+
+  useEffect(() => {
+    if (!categoryValue && categories[0]) setValue('category', categories[0])
+  }, [categories, categoryValue, setValue])
 
   const filtered = useMemo(() => {
     let rows = filterRows(data, query, ['name', 'sku', 'reference', 'barcode', 'imei', 'brand', 'model'])
@@ -142,14 +174,16 @@ export default function ProductsPage() {
     }
   }
 
-  const openCreate = () => {
+  const openCreate = (preset = {}) => {
     setEditing(null)
-    reset(emptyValues)
+    setShowDetails(Boolean(preset.barcode || preset.imei))
+    reset({ ...emptyValues, category: categories[0] || 'smartphone', ...preset })
     setOpen(true)
   }
 
   const openEdit = (product) => {
     setEditing(product)
+    setShowDetails(true)
     reset({
       sku: product.sku || '',
       reference: product.reference || '',
@@ -164,10 +198,11 @@ export default function ProductsPage() {
       capacity: product.capacity || '',
       warranty: product.warranty || '',
       purchaseDate: product.purchaseDate || '',
-      purchasePrice: product.purchasePrice,
+      purchasePrice: product.purchasePrice ?? '',
       salePrice: product.salePrice,
       quantity: product.quantity,
       minQuantity: product.minQuantity,
+      photo: product.photo || '',
     })
     setOpen(true)
   }
@@ -181,14 +216,69 @@ export default function ProductsPage() {
     }
   }
 
+  const applyScannedCode = async (code) => {
+    setScanOpen(false)
+    if (!code) return
+    try {
+      const result = await lookupProductCode(code)
+      if (result.found) {
+        toast.success(t('catalog.scanFound'))
+        navigate(`/products/${result.product.id}`)
+        return
+      }
+      const preset = looksLikeImei(code) ? { imei: code } : { barcode: code }
+      if (scanTarget === 'form' && open) {
+        setValue(looksLikeImei(code) ? 'imei' : 'barcode', code)
+        setShowDetails(true)
+        toast.success(t('catalog.scanFilled'))
+        return
+      }
+      openCreate(preset)
+      toast.success(t('catalog.scanFilled'))
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, t('common.error')))
+    }
+  }
+
+  const onPhotoChange = async (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    try {
+      const photo = await compressImageToLimit(file)
+      setValue('photo', photo)
+    } catch {
+      toast.error(t('catalog.photoTooLarge'))
+    }
+  }
+
+  const addCategory = async () => {
+    const name = newCategory.trim()
+    if (!name) return
+    try {
+      const created = await createProductCategory(name)
+      setValue('category', created.name)
+      setNewCategory('')
+      categoriesQuery.reload()
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, t('common.error')))
+    }
+  }
+
   const onSubmit = async (values) => {
     try {
       const payload = {
         ...values,
-        purchasePrice: Number(values.purchasePrice),
         salePrice: Number(values.salePrice),
         quantity: Number(values.quantity),
         minQuantity: Number(values.minQuantity),
+        photo: values.photo || '',
+      }
+      if (values.purchasePrice === '' || values.purchasePrice == null) {
+        if (owner) payload.purchasePrice = 0
+        else delete payload.purchasePrice
+      } else {
+        payload.purchasePrice = Number(values.purchasePrice)
       }
       if (editing) {
         await updateProduct(editing.id, payload)
@@ -199,6 +289,7 @@ export default function ProductsPage() {
       }
       setOpen(false)
       reload()
+      categoriesQuery.reload()
     } catch (err) {
       toast.error(getApiErrorMessage(err, t('common.error')))
     }
@@ -228,7 +319,7 @@ export default function ProductsPage() {
       sortable: true,
       render: (row) => (
         <span className="inline-flex items-center gap-3">
-          <ProductArt product={row} className="h-11 w-11 shrink-0 rounded-xl bg-primary-soft p-1" />
+          <ProductArt product={row} className="h-11 w-11 shrink-0 rounded-xl bg-primary-soft object-cover p-1" />
           <span className="font-semibold">{row.name}</span>
         </span>
       ),
@@ -237,7 +328,7 @@ export default function ProductsPage() {
       key: 'category',
       label: t('crud.category'),
       sortable: true,
-      render: (row) => t(`crud.${row.category}`),
+      render: (row) => categoryLabel(row.category, t),
     },
     {
       key: 'brand',
@@ -245,12 +336,18 @@ export default function ProductsPage() {
       sortable: true,
       render: (row) => [row.brand, row.model].filter(Boolean).join(' / ') || '—',
     },
-    {
-      key: 'purchasePrice',
-      label: t('crud.purchasePrice'),
-      sortable: true,
-      render: (row) => formatCurrency(row.purchasePrice, i18n.language),
-    },
+    ...(owner
+      ? [{
+          key: 'purchasePrice',
+          label: t('crud.purchasePrice'),
+          sortable: true,
+          render: (row) => (
+            row.purchasePricePending
+              ? <span className="text-warning">{t('catalog.purchasePricePending')}</span>
+              : formatCurrency(row.purchasePrice, i18n.language)
+          ),
+        }]
+      : []),
     {
       key: 'salePrice',
       label: t('crud.salePrice'),
@@ -283,10 +380,12 @@ export default function ProductsPage() {
           <Button variant="ghost" size="icon" onClick={() => openHistory(row)} aria-label={t('catalog.history')}>
             <History size={16} />
           </Button>
-          <RowActions onEdit={() => openEdit(row)} />
-          <Button size="sm" variant="secondary" onClick={() => setStatusTarget(row)}>
-            {row.active ? t('catalog.deactivate') : t('catalog.activate')}
-          </Button>
+          {owner ? <RowActions onEdit={() => openEdit(row)} /> : null}
+          {owner ? (
+            <Button size="sm" variant="secondary" onClick={() => setStatusTarget(row)}>
+              {row.active ? t('catalog.deactivate') : t('catalog.activate')}
+            </Button>
+          ) : null}
         </div>
       ),
     },
@@ -298,10 +397,22 @@ export default function ProductsPage() {
         title={t('pages.products.title')}
         subtitle={t('pages.products.subtitle')}
         actions={
-          <Button onClick={openCreate}>
-            <Plus size={16} />
-            {t('crud.add')}
-          </Button>
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setScanTarget('page')
+                setScanOpen(true)
+              }}
+            >
+              <ScanLine size={16} />
+              {t('catalog.scan')}
+            </Button>
+            <Button onClick={() => openCreate()}>
+              <Plus size={16} />
+              {t('crud.add')}
+            </Button>
+          </>
         }
       />
 
@@ -322,8 +433,9 @@ export default function ProductsPage() {
           }}
         >
           <option value="">{t('catalog.allCategories')}</option>
-          <option value="smartphone">{t('crud.smartphone')}</option>
-          <option value="accessory">{t('crud.accessory')}</option>
+          {categories.map((item) => (
+            <option key={item} value={item}>{categoryLabel(item, t)}</option>
+          ))}
         </Select>
         <Select
           value={condition}
@@ -390,33 +502,50 @@ export default function ProductsPage() {
           </>
         }
       >
-        <form className="grid gap-3 sm:grid-cols-2" onSubmit={handleSubmit(onSubmit)}>
-          <Input label={t('catalog.code')} error={errors.sku?.message} {...register('sku')} />
-          <Input label={t('catalog.reference')} error={errors.reference?.message} {...register('reference')} />
-          <Input label={t('catalog.barcode')} {...register('barcode')} />
+        <form className="grid gap-3" onSubmit={handleSubmit(onSubmit)}>
+          <div className="flex items-center gap-3">
+            <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-primary-soft">
+              {photoValue ? (
+                <img src={photoValue} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <Camera size={22} className="text-muted" />
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <label className="inline-flex h-11 cursor-pointer items-center rounded-full bg-white/80 px-4 text-sm font-semibold text-ink">
+                {t('catalog.takePhoto')}
+                <input className="hidden" type="file" accept="image/*" capture="environment" onChange={onPhotoChange} />
+              </label>
+              {photoValue ? (
+                <Button variant="ghost" onClick={() => setValue('photo', '')}>{t('catalog.removePhoto')}</Button>
+              ) : null}
+            </div>
+          </div>
+
           <Input label={t('crud.name')} error={errors.name?.message} {...register('name')} />
           <Select label={t('crud.category')} error={errors.category?.message} {...register('category')}>
-            <option value="smartphone">{t('crud.smartphone')}</option>
-            <option value="accessory">{t('crud.accessory')}</option>
+            {categories.map((item) => (
+              <option key={item} value={item}>{categoryLabel(item, t)}</option>
+            ))}
           </Select>
-          <Input label={t('crud.brand')} {...register('brand')} />
-          <Input label={t('catalog.model')} {...register('model')} />
-          <Select label={t('catalog.condition')} {...register('condition')}>
-            <option value="new">{t('catalog.new')}</option>
-            <option value="used">{t('catalog.used')}</option>
-          </Select>
-          <Input label={t('catalog.imei')} hint={t('catalog.imeiHint')} {...register('imei')} />
-          <Input label={t('catalog.color')} {...register('color')} />
-          <Input label={t('catalog.capacity')} {...register('capacity')} />
-          <Input label={t('catalog.warranty')} {...register('warranty')} />
-          <Input label={t('catalog.purchaseDate')} type="date" {...register('purchaseDate')} />
-          <Input
-            label={t('crud.purchasePrice')}
-            type="number"
-            step="0.001"
-            error={errors.purchasePrice?.message}
-            {...register('purchasePrice')}
-          />
+          <div className="flex gap-2">
+            <Input
+              label={t('catalog.newCategory')}
+              value={newCategory}
+              onChange={(event) => setNewCategory(event.target.value)}
+            />
+            <Button className="mt-7" variant="secondary" onClick={addCategory}>{t('catalog.createCategory')}</Button>
+          </div>
+          {owner || !editing ? (
+            <Input
+              label={t('crud.purchasePrice')}
+              type="number"
+              step="0.001"
+              hint={editing?.purchasePricePending ? t('catalog.purchasePricePending') : (!owner ? t('catalog.purchasePriceOptional') : undefined)}
+              error={errors.purchasePrice?.message}
+              {...register('purchasePrice')}
+            />
+          ) : null}
           <Input
             label={t('crud.salePrice')}
             type="number"
@@ -431,14 +560,55 @@ export default function ProductsPage() {
             error={errors.quantity?.message}
             {...register('quantity')}
           />
-          <Input
-            label={t('crud.minQuantity')}
-            type="number"
-            error={errors.minQuantity?.message}
-            {...register('minQuantity')}
-          />
+
+          <button
+            type="button"
+            className="text-start text-sm font-semibold text-primary"
+            onClick={() => setShowDetails((value) => !value)}
+          >
+            {t('catalog.moreDetails')}
+          </button>
+
+          {showDetails ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setScanTarget('form')
+                    setScanOpen(true)
+                  }}
+                >
+                  <ScanLine size={16} />
+                  {t('catalog.scan')}
+                </Button>
+              </div>
+              <Input label={t('catalog.code')} error={errors.sku?.message} {...register('sku')} />
+              <Input label={t('catalog.reference')} error={errors.reference?.message} {...register('reference')} />
+              <Input label={t('catalog.barcode')} {...register('barcode')} />
+              <Input label={t('catalog.imei')} hint={t('catalog.imeiHint')} {...register('imei')} />
+              <Input label={t('crud.brand')} {...register('brand')} />
+              <Input label={t('catalog.model')} {...register('model')} />
+              <Select label={t('catalog.condition')} {...register('condition')}>
+                <option value="new">{t('catalog.new')}</option>
+                <option value="used">{t('catalog.used')}</option>
+              </Select>
+              <Input label={t('catalog.color')} {...register('color')} />
+              <Input label={t('catalog.capacity')} {...register('capacity')} />
+              <Input label={t('catalog.warranty')} {...register('warranty')} />
+              <Input label={t('catalog.purchaseDate')} type="date" {...register('purchaseDate')} />
+              <Input
+                label={t('crud.minQuantity')}
+                type="number"
+                error={errors.minQuantity?.message}
+                {...register('minQuantity')}
+              />
+            </div>
+          ) : null}
         </form>
       </Modal>
+
+      <BarcodeScanner open={scanOpen} onClose={() => setScanOpen(false)} onDetected={applyScannedCode} />
 
       <ConfirmDialog
         open={Boolean(statusTarget)}

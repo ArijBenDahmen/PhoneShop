@@ -3,13 +3,15 @@ import { z } from 'zod'
 import { Sale } from '../db/models.js'
 import { getClientRow, getProductRow, getSaleById, listSales, nextStoreReference } from '../db/queries.js'
 import { validate } from '../middleware/validate.js'
-import { asyncHandler, badRequest, notFound } from '../utils/http.js'
+import { asyncHandler, badRequest, forbidden, notFound } from '../utils/http.js'
 import { createId } from '../utils/ids.js'
 import { nowIso } from '../utils/dates.js'
 import { paymentStatus, roundTnd } from '../utils/money.js'
 import { inTransaction } from '../db/transaction.js'
 import { applyStockChange } from '../utils/stock.js'
 import { tenantFilter, withStore } from '../tenant.js'
+import { requireOwner } from '../middleware/auth.js'
+import { isOwner, publicSale } from '../utils/permissions.js'
 
 const router = Router()
 
@@ -37,13 +39,15 @@ function lineTotal(item) {
   return roundTnd(item.qty * item.price - (item.discount || 0))
 }
 
-router.get('/', asyncHandler(async (_req, res) => res.json(await listSales())))
+router.get('/', asyncHandler(async (req, res) => {
+  res.json((await listSales()).map((sale) => publicSale(sale, req.user)))
+}))
 
 router.get(
   '/recent',
   asyncHandler(async (req, res) => {
     const limit = Math.min(Number(req.query.limit) || 6, 50)
-    res.json((await listSales()).filter((sale) => !sale.cancelled).slice(0, limit))
+    res.json((await listSales()).filter((sale) => !sale.cancelled).slice(0, limit).map((sale) => publicSale(sale, req.user)))
   }),
 )
 
@@ -52,7 +56,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const sale = await getSaleById(req.params.id)
     if (!sale) throw notFound('Vente introuvable')
-    res.json(sale)
+    res.json(publicSale(sale, req.user))
   }),
 )
 
@@ -76,8 +80,14 @@ router.post(
         if (product.quantity < item.qty) {
           throw badRequest(`Stock insuffisant pour ${product.name}`, 'INSUFFICIENT_STOCK')
         }
-        const price = item.price ?? product.salePrice
-        const discount = roundTnd(item.discount || 0)
+        const catalogPrice = roundTnd(product.salePrice)
+        const requestedPrice = item.price == null ? catalogPrice : roundTnd(item.price)
+        const requestedDiscount = roundTnd(item.discount || 0)
+        if (!isOwner(req.user) && (requestedPrice !== catalogPrice || requestedDiscount > 0)) {
+          throw forbidden('Seul le propriétaire peut modifier le prix ou appliquer une remise.', 'OWNER_REQUIRED')
+        }
+        const price = isOwner(req.user) ? requestedPrice : catalogPrice
+        const discount = isOwner(req.user) ? requestedDiscount : 0
         if (discount > roundTnd(price * item.qty)) {
           throw badRequest(`Remise trop élevée pour ${product.name}`, 'DISCOUNT_TOO_HIGH')
         }
@@ -91,7 +101,11 @@ router.post(
       }
 
       const subtotal = roundTnd(preparedItems.reduce((sum, item) => sum + lineTotal(item), 0))
-      const discount = roundTnd(req.body.discount || 0)
+      const requestedGlobalDiscount = roundTnd(req.body.discount || 0)
+      if (!isOwner(req.user) && requestedGlobalDiscount > 0) {
+        throw forbidden('Seul le propriétaire peut modifier le prix ou appliquer une remise.', 'OWNER_REQUIRED')
+      }
+      const discount = isOwner(req.user) ? requestedGlobalDiscount : 0
       if (discount > subtotal) throw badRequest('La remise globale dépasse le sous-total.', 'DISCOUNT_TOO_HIGH')
       const total = roundTnd(subtotal - discount)
       const cost = roundTnd(preparedItems.reduce((sum, item) => sum + item.cost * item.qty, 0))
@@ -152,7 +166,7 @@ router.post(
       return id
     })
 
-    res.status(201).json(await getSaleById(saleId))
+    res.status(201).json(publicSale(await getSaleById(saleId), req.user))
   }),
 )
 
@@ -190,12 +204,13 @@ router.patch(
       paymentMethod: req.body.paymentMethod || current.paymentMethod || 'cash',
       payments,
     })
-    res.json(await getSaleById(current._id))
+    res.json(publicSale(await getSaleById(current._id), req.user))
   }),
 )
 
 router.patch(
   '/:id/cancel',
+  requireOwner,
   validate(z.object({ reason: z.string().min(1) })),
   asyncHandler(async (req, res) => {
     await inTransaction(async () => {
@@ -224,7 +239,7 @@ router.patch(
         status: 'cancelled',
       })
     })
-    res.json(await getSaleById(req.params.id))
+    res.json(publicSale(await getSaleById(req.params.id), req.user))
   }),
 )
 

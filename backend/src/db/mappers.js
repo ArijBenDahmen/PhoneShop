@@ -14,6 +14,7 @@ export function mapUser(row, store) {
     email: row.email,
     storeId: row.storeId || '',
     storeName: store?.name || row.storeName || '',
+    active: row.active !== false,
     mustChangePassword: Boolean(row.mustChangePassword),
   }
 }
@@ -36,9 +37,11 @@ export function mapProduct(row) {
     warranty: row.warranty || '',
     purchaseDate: row.purchaseDate || '',
     purchasePrice: row.purchasePrice,
+    purchasePricePending: Boolean(row.purchasePricePending),
     salePrice: row.salePrice,
     quantity: row.quantity,
     minQuantity: row.minQuantity,
+    photo: row.photo || '',
     active: row.active !== false,
     stockValue: Math.round((Number(row.quantity) || 0) * (Number(row.purchasePrice) || 0) * 1000) / 1000,
   }

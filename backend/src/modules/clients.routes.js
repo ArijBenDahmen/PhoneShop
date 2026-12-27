@@ -8,7 +8,8 @@ import { asyncHandler, notFound } from '../utils/http.js'
 import { createId } from '../utils/ids.js'
 import { roundTnd } from '../utils/money.js'
 import { tenantFilter, withStore } from '../tenant.js'
-
+import { requireOwner } from '../middleware/auth.js'
+import { publicSale } from '../utils/permissions.js'
 
 const router = Router()
 
@@ -58,7 +59,7 @@ router.get(
       Sale.find(tenantFilter({ clientId: client.id })).sort({ date: -1 }).lean(),
       Repair.find(tenantFilter({ clientId: client.id })).sort({ date: -1 }).lean(),
     ])
-    const mappedSales = sales.map(mapSale)
+    const mappedSales = sales.map((sale) => publicSale(mapSale(sale), req.user))
     const payments = mappedSales.flatMap((sale) =>
       (sale.payments || []).map((payment) => ({
         ...payment,
@@ -124,6 +125,7 @@ router.put(
 
 router.delete(
   '/:id',
+  requireOwner,
   asyncHandler(async (req, res) => {
     const current = await getClientRow(req.params.id)
     if (!current) throw notFound('Client introuvable')

@@ -20,7 +20,8 @@ api.interceptors.response.use(
     const status = error.response?.status
     const url = String(error.config?.url || '')
     const isAuthRequest = url.includes('/auth/login')
-    if (status === 401 && !isAuthRequest) {
+    const disabled = error.response?.data?.code === 'ACCOUNT_DISABLED'
+    if ((status === 401 || disabled) && !isAuthRequest) {
       localStorage.removeItem('phoneshop.session')
       localStorage.removeItem('phoneshop.token')
       if (!window.location.pathname.startsWith('/login')) {

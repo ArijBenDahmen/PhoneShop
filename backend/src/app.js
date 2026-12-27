@@ -3,7 +3,7 @@ import cors from 'cors'
 import helmet from 'helmet'
 import morgan from 'morgan'
 import { config } from './config.js'
-import { rejectSuperAdmin, requireAuth, requireSuperAdmin } from './middleware/auth.js'
+import { rejectSuperAdmin, requireAuth, requireOwner, requireSuperAdmin } from './middleware/auth.js'
 import { attachTenant } from './middleware/tenant.js'
 import { errorHandler } from './middleware/errorHandler.js'
 import authRoutes from './modules/auth.routes.js'
@@ -34,7 +34,7 @@ export function createApp() {
       credentials: true,
     }),
   )
-  app.use(express.json())
+  app.use(express.json({ limit: '200kb' }))
   app.use(morgan('dev'))
 
   app.get('/api/health', (_req, res) => {
@@ -58,16 +58,16 @@ export function createApp() {
   app.use('/api/products', requireAuth, rejectSuperAdmin, attachTenant, productRoutes)
   app.use('/api/stock', requireAuth, rejectSuperAdmin, attachTenant, stockRoutes)
   app.use('/api/clients', requireAuth, rejectSuperAdmin, attachTenant, clientRoutes)
-  app.use('/api/suppliers', requireAuth, rejectSuperAdmin, attachTenant, supplierRoutes)
+  app.use('/api/suppliers', requireAuth, rejectSuperAdmin, attachTenant, requireOwner, supplierRoutes)
   app.use('/api/sales', requireAuth, rejectSuperAdmin, attachTenant, saleRoutes)
   app.use('/api/repairs', requireAuth, rejectSuperAdmin, attachTenant, repairRoutes)
-  app.use('/api/purchases', requireAuth, rejectSuperAdmin, attachTenant, purchaseRoutes)
-  app.use('/api/invoices', requireAuth, rejectSuperAdmin, attachTenant, invoiceRoutes)
-  app.use('/api/expenses', requireAuth, rejectSuperAdmin, attachTenant, expenseRoutes)
+  app.use('/api/purchases', requireAuth, rejectSuperAdmin, attachTenant, requireOwner, purchaseRoutes)
+  app.use('/api/invoices', requireAuth, rejectSuperAdmin, attachTenant, requireOwner, invoiceRoutes)
+  app.use('/api/expenses', requireAuth, rejectSuperAdmin, attachTenant, requireOwner, expenseRoutes)
   app.use('/api/notifications', requireAuth, rejectSuperAdmin, attachTenant, notificationRoutes)
   app.use('/api/search', requireAuth, rejectSuperAdmin, attachTenant, searchRoutes)
   app.use('/api/dashboard', requireAuth, rejectSuperAdmin, attachTenant, dashboardRoutes)
-  app.use('/api/reports', requireAuth, rejectSuperAdmin, attachTenant, reportRoutes)
+  app.use('/api/reports', requireAuth, rejectSuperAdmin, attachTenant, requireOwner, reportRoutes)
   app.use('/api/settings', requireAuth, rejectSuperAdmin, attachTenant, settingRoutes)
   app.use('/api/users', requireAuth, rejectSuperAdmin, attachTenant, userRoutes)
 

@@ -10,6 +10,9 @@ function kindOf(product) {
 
 export default function ProductArt({ product, className }) {
   const id = useId().replace(/:/g, '')
+  if (product?.photo) {
+    return <img src={product.photo} alt="" className={className} />
+  }
   const kind = kindOf(product)
   const fill = (name) => `url(#${id}-${name})`
   const gradient = (name, from, to) => (

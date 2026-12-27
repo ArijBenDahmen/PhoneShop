@@ -54,3 +54,18 @@ export async function getOutOfStockProducts() {
   const { data } = await api.get('/products/out-of-stock')
   return data
 }
+
+export async function getProductCategories() {
+  const { data } = await api.get('/products/categories')
+  return data
+}
+
+export async function createProductCategory(name) {
+  const { data } = await api.post('/products/categories', { name })
+  return data
+}
+
+export async function lookupProductCode(code) {
+  const { data } = await api.get('/products/lookup', { params: { code } })
+  return data
+}

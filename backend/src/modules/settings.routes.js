@@ -5,6 +5,7 @@ import { getSettings } from '../db/queries.js'
 import { validate } from '../middleware/validate.js'
 import { asyncHandler } from '../utils/http.js'
 import { currentStoreId, tenantFilter } from '../tenant.js'
+import { requireOwner } from '../middleware/auth.js'
 
 const router = Router()
 
@@ -12,6 +13,7 @@ router.get('/', asyncHandler(async (_req, res) => res.json(await getSettings()))
 
 router.put(
   '/',
+  requireOwner,
   validate(
     z.object({
       shopName: z.string().min(1).optional(),

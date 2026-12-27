@@ -24,6 +24,14 @@ export function StoreRoute() {
   return <Outlet />
 }
 
+export function OwnerRoute() {
+  const { user } = useAuth()
+  if (user?.role !== 'owner' && user?.role !== 'admin') {
+    return <Navigate to="/" replace />
+  }
+  return <Outlet />
+}
+
 export function SuperAdminRoute() {
   const { user } = useAuth()
   if (user?.role !== 'superadmin') {

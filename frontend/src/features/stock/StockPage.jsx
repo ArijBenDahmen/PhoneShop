@@ -19,9 +19,13 @@ import { formatDate, toInputDate } from '../../utils/format'
 import { getApiErrorMessage } from '../../utils/apiError'
 import { movementReasonLabel, movementSourceLabel, stockStatusKey } from '../../utils/catalog'
 import { filterRows } from '../shared/filterRows'
+import { useAuth } from '../../app/AuthContext'
+import { isOwner } from '../../utils/permissions'
 
 export default function StockPage() {
   const { t, i18n } = useTranslation()
+  const { user } = useAuth()
+  const owner = isOwner(user)
   const stock = useAsync(() => getStockItems(), [])
   const [movementFilters, setMovementFilters] = useState({ productId: '', type: '', source: '', from: '', to: '' })
   const movements = useAsync(() => getStockMovements(cleanFilters(movementFilters)), [
@@ -115,15 +119,17 @@ export default function StockPage() {
         <Badge tone={statusTone[row.stockStatus]}>{t(`status.${stockStatusKey(row.stockStatus)}`)}</Badge>
       ),
     },
-    {
-      key: 'actions',
-      label: t('crud.actions'),
-      render: (row) => (
-        <Button size="sm" variant="secondary" onClick={() => openCreate(row)} disabled={row.active === false}>
-          {t('catalog.addMovement')}
-        </Button>
-      ),
-    },
+    ...(owner
+      ? [{
+          key: 'actions',
+          label: t('crud.actions'),
+          render: (row) => (
+            <Button size="sm" variant="secondary" onClick={() => openCreate(row)} disabled={row.active === false}>
+              {t('catalog.addMovement')}
+            </Button>
+          ),
+        }]
+      : []),
   ]
 
   return (
@@ -133,10 +139,12 @@ export default function StockPage() {
           title={t('pages.stock.title')}
           subtitle={t('pages.stock.subtitle')}
           actions={
-            <Button onClick={() => openCreate()}>
-              <Plus size={16} />
-              {t('catalog.addMovement')}
-            </Button>
+            owner ? (
+              <Button onClick={() => openCreate()}>
+                <Plus size={16} />
+                {t('catalog.addMovement')}
+              </Button>
+            ) : null
           }
         />
         <div className="mb-4 grid gap-3 md:grid-cols-2">

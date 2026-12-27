@@ -25,3 +25,8 @@ export function movementSourceLabel(source, t) {
 export function stockStatusKey(status) {
   return status === 'ok' ? 'normal' : status
 }
+
+export function categoryLabel(category, t) {
+  if (category === 'smartphone' || category === 'accessory') return t(`crud.${category}`)
+  return category || '—'
+}

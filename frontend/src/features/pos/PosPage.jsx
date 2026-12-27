@@ -10,11 +10,14 @@ import Modal from '../../components/ui/Modal'
 import ProductArt from '../../components/ProductArt'
 import { createSale } from '../../services/saleService'
 import { createClient, getClients } from '../../services/clientService'
-import { getProducts } from '../../services/productService'
+import { getProductCategories, getProducts } from '../../services/productService'
+import { categoryLabel } from '../../utils/catalog'
 import { getSettings } from '../../services/settingsService'
 import { formatCurrency } from '../../utils/format'
 import { roundTnd } from '../../utils/calculations'
 import { getApiErrorMessage } from '../../utils/apiError'
+import { useAuth } from '../../app/AuthContext'
+import { isOwner } from '../../utils/permissions'
 import Receipt from '../sales/Receipt'
 import { printReceipt } from '../sales/printReceipt'
 
@@ -31,8 +34,11 @@ function matchesCode(product, code) {
 
 export default function PosPage() {
   const { t, i18n } = useTranslation()
+  const { user } = useAuth()
+  const owner = isOwner(user)
   const scanRef = useRef(null)
   const [products, setProducts] = useState([])
+  const [categories, setCategories] = useState([])
   const [shelfCategory, setShelfCategory] = useState('')
   const [clients, setClients] = useState([])
   const [shop, setShop] = useState(null)
@@ -49,10 +55,16 @@ export default function PosPage() {
   const [saving, setSaving] = useState(false)
 
   const loadCatalog = async () => {
-    const [productList, clientList, settings] = await Promise.all([getProducts(), getClients(), getSettings()])
+    const [productList, clientList, settings, categoryList] = await Promise.all([
+      getProducts(),
+      getClients(),
+      getSettings(),
+      getProductCategories(),
+    ])
     setProducts(productList.filter((product) => product.active !== false))
     setClients(clientList)
     setShop(settings)
+    setCategories(categoryList)
   }
 
   useEffect(() => {
@@ -175,14 +187,14 @@ export default function PosPage() {
     try {
       const sale = await createSale({
         clientId: clientId || null,
-        discount: Number(discount) || 0,
+        discount: owner ? Number(discount) || 0 : 0,
         amountReceived: received,
         paymentMethod,
         items: cart.map((item) => ({
           productId: item.productId,
           qty: item.qty,
           price: item.price,
-          discount: Number(item.discount) || 0,
+          discount: owner ? Number(item.discount) || 0 : 0,
         })),
       })
       setReceiptSale(sale)
@@ -233,8 +245,7 @@ export default function PosPage() {
             <div className="flex flex-wrap gap-2">
               {[
                 ['', t('catalog.allCategories')],
-                ['smartphone', t('crud.smartphone')],
-                ['accessory', t('crud.accessory')],
+                ...categories.map((item) => [item, categoryLabel(item, t)]),
               ].map(([value, label]) => (
                 <button
                   key={value}
@@ -300,22 +311,30 @@ export default function PosPage() {
                         />
                       </td>
                       <td className="px-3 py-2">
-                        <input
-                          className="h-9 w-24 rounded-lg border border-line px-2"
-                          type="number"
-                          step="0.001"
-                          value={item.price}
-                          onChange={(event) => updateLine(item.productId, { price: event.target.value })}
-                        />
+                        {owner ? (
+                          <input
+                            className="h-9 w-24 rounded-lg border border-line px-2"
+                            type="number"
+                            step="0.001"
+                            value={item.price}
+                            onChange={(event) => updateLine(item.productId, { price: event.target.value })}
+                          />
+                        ) : (
+                          formatCurrency(item.price, i18n.language)
+                        )}
                       </td>
                       <td className="px-3 py-2">
-                        <input
-                          className="h-9 w-24 rounded-lg border border-line px-2"
-                          type="number"
-                          step="0.001"
-                          value={item.discount}
-                          onChange={(event) => updateLine(item.productId, { discount: event.target.value })}
-                        />
+                        {owner ? (
+                          <input
+                            className="h-9 w-24 rounded-lg border border-line px-2"
+                            type="number"
+                            step="0.001"
+                            value={item.discount}
+                            onChange={(event) => updateLine(item.productId, { discount: event.target.value })}
+                          />
+                        ) : (
+                          formatCurrency(0, i18n.language)
+                        )}
                       </td>
                       <td className="px-3 py-2">{formatCurrency(lineTotal(item), i18n.language)}</td>
                       <td className="px-3 py-2">
@@ -333,8 +352,14 @@ export default function PosPage() {
                     <p className="font-medium">{item.name}</p>
                     <div className="mt-2 grid grid-cols-2 gap-2">
                       <Input label={t('crud.qty')} type="number" value={item.qty} onChange={(event) => updateLine(item.productId, { qty: event.target.value })} />
-                      <Input label={t('crud.price')} type="number" step="0.001" value={item.price} onChange={(event) => updateLine(item.productId, { price: event.target.value })} />
-                      <Input label={t('pos.lineDiscount')} type="number" step="0.001" value={item.discount} onChange={(event) => updateLine(item.productId, { discount: event.target.value })} />
+                      {owner ? (
+                        <>
+                          <Input label={t('crud.price')} type="number" step="0.001" value={item.price} onChange={(event) => updateLine(item.productId, { price: event.target.value })} />
+                          <Input label={t('pos.lineDiscount')} type="number" step="0.001" value={item.discount} onChange={(event) => updateLine(item.productId, { discount: event.target.value })} />
+                        </>
+                      ) : (
+                        <p className="col-span-2 text-sm">{t('crud.price')}: {formatCurrency(item.price, i18n.language)}</p>
+                      )}
                     </div>
                     <div className="mt-2 flex items-center justify-between">
                       <span>{formatCurrency(lineTotal(item), i18n.language)}</span>
@@ -366,7 +391,9 @@ export default function PosPage() {
             <Button variant="secondary" className="w-full" onClick={() => setClientOpen(true)}>
               {t('pos.quickClient')}
             </Button>
-            <Input label={t('pos.globalDiscount')} type="number" step="0.001" value={discount} onChange={(event) => setDiscount(event.target.value)} />
+            {owner ? (
+              <Input label={t('pos.globalDiscount')} type="number" step="0.001" value={discount} onChange={(event) => setDiscount(event.target.value)} />
+            ) : null}
             <Select label={t('pos.paymentMethod')} value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}>
               <option value="cash">{t('pos.method.cash')}</option>
               <option value="card">{t('pos.method.card')}</option>

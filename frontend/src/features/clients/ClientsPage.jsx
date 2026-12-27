@@ -19,11 +19,15 @@ import { createClient, deleteClient, getClients, updateClient } from '../../serv
 import { getApiErrorMessage } from '../../utils/apiError'
 import { formatCurrency } from '../../utils/format'
 import { filterRows } from '../shared/filterRows'
+import { useAuth } from '../../app/AuthContext'
+import { isOwner } from '../../utils/permissions'
 
 const emptyValues = { name: '', phone: '', city: '', email: '', notes: '' }
 
 export default function ClientsPage() {
   const { t, i18n } = useTranslation()
+  const { user } = useAuth()
+  const owner = isOwner(user)
   const { data, loading, error, reload } = useAsync(() => getClients(), [])
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
@@ -99,7 +103,7 @@ export default function ClientsPage() {
               <Eye size={16} />
             </Button>
           </Link>
-          <RowActions onEdit={() => openEdit(row)} onDelete={() => setDeleting(row)} />
+          <RowActions onEdit={() => openEdit(row)} onDelete={owner ? () => setDeleting(row) : undefined} />
         </div>
       ),
     },

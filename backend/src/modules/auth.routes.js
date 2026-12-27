@@ -48,6 +48,9 @@ router.post(
     if (!user || !valid) {
       throw unauthorized('Identifiant ou mot de passe incorrect.')
     }
+    if (user.active === false) {
+      throw forbidden('Ce compte est désactivé.', 'ACCOUNT_DISABLED')
+    }
 
     const stamp = new Date().toISOString()
     let store = null

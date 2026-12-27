@@ -9,6 +9,8 @@ import { stockStatus } from '../utils/money.js'
 import { inTransaction } from '../db/transaction.js'
 import { applyStockChange, movementDate } from '../utils/stock.js'
 import { tenantFilter } from '../tenant.js'
+import { requireOwner } from '../middleware/auth.js'
+import { publicProduct } from '../utils/permissions.js'
 
 const router = Router()
 
@@ -53,12 +55,14 @@ async function createMovement(body, source = 'manual') {
   return mapProduct(updated)
 }
 
-router.get('/', asyncHandler(async (_req, res) => res.json(await listProducts())))
+router.get('/', asyncHandler(async (req, res) => {
+  res.json((await listProducts()).map((product) => publicProduct(product, req.user)))
+}))
 
 router.get(
   '/alerts',
-  asyncHandler(async (_req, res) => {
-    res.json((await listProducts()).filter((product) => product.active && stockStatus(product) !== 'ok'))
+  asyncHandler(async (req, res) => {
+    res.json((await listProducts()).filter((product) => product.active && stockStatus(product) !== 'ok').map((product) => publicProduct(product, req.user)))
   }),
 )
 
@@ -81,6 +85,7 @@ router.get(
 
 router.post(
   '/movements',
+  requireOwner,
   validate(movementSchema),
   asyncHandler(async (req, res) => {
     res.status(201).json(await inTransaction(() => createMovement(req.body, 'manual')))
@@ -89,6 +94,7 @@ router.post(
 
 router.post(
   '/adjustments',
+  requireOwner,
   validate(
     z.object({
       productId: z.string().min(1),

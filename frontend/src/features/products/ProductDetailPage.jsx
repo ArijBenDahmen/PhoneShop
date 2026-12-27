@@ -9,8 +9,11 @@ import StatCard from '../../components/ui/StatCard'
 import { useAsync } from '../../hooks/useAsync'
 import { getProductSheet } from '../../services/productService'
 import { formatCurrency, formatDate, formatDateTime } from '../../utils/format'
-import { movementReasonLabel, movementSourceLabel, stockStatusKey } from '../../utils/catalog'
+import { categoryLabel, movementReasonLabel, movementSourceLabel, stockStatusKey } from '../../utils/catalog'
+import ProductArt from '../../components/ProductArt'
 import { Package } from 'lucide-react'
+import { useAuth } from '../../app/AuthContext'
+import { isOwner } from '../../utils/permissions'
 
 function DetailItem({ label, value }) {
   return (
@@ -24,6 +27,8 @@ function DetailItem({ label, value }) {
 export default function ProductDetailPage() {
   const { id } = useParams()
   const { t, i18n } = useTranslation()
+  const { user } = useAuth()
+  const owner = isOwner(user)
   const { data, loading, error, reload } = useAsync(() => getProductSheet(id), [id])
 
   if (loading) return <Skeleton className="h-64 w-full" />
@@ -53,7 +58,7 @@ export default function ProductDetailPage() {
       />
 
       <div className="grid gap-4 md:grid-cols-3">
-        <StatCard label={t('catalog.stockValue')} value={formatCurrency(product.stockValue, i18n.language)} icon={Package} />
+        {owner ? <StatCard label={t('catalog.stockValue')} value={formatCurrency(product.stockValue, i18n.language)} icon={Package} /> : null}
         <StatCard label={t('crud.quantity')} value={product.quantity} icon={Package} />
         <StatCard
           label={t('table.status')}
@@ -63,19 +68,22 @@ export default function ProductDetailPage() {
       </div>
 
       <section className="rounded-[28px] border border-white/70 bg-surface p-5">
-        <div className="mb-4 flex flex-wrap gap-2">
+        <div className="mb-4 flex items-start gap-4">
+          <ProductArt product={product} className="h-24 w-24 shrink-0 rounded-2xl bg-primary-soft object-cover p-1" />
+          <div className="flex flex-wrap gap-2">
           <Badge tone={statusTone[product.stockStatus]}>{t(`status.${stockStatusKey(product.stockStatus)}`)}</Badge>
           <Badge tone={product.active ? 'success' : 'inactive'}>
             {product.active ? t('status.active') : t('status.inactive')}
           </Badge>
           <Badge>{t(`catalog.${product.condition}`)}</Badge>
+          </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <DetailItem label={t('catalog.code')} value={product.sku} />
           <DetailItem label={t('catalog.reference')} value={product.reference} />
           <DetailItem label={t('catalog.barcode')} value={product.barcode} />
           <DetailItem label={t('catalog.imei')} value={product.imei} />
-          <DetailItem label={t('crud.category')} value={t(`crud.${product.category}`)} />
+          <DetailItem label={t('crud.category')} value={categoryLabel(product.category, t)} />
           <DetailItem label={t('catalog.brandModel')} value={[product.brand, product.model].filter(Boolean).join(' / ')} />
           <DetailItem label={t('catalog.color')} value={product.color} />
           <DetailItem label={t('catalog.capacity')} value={product.capacity} />
@@ -84,7 +92,12 @@ export default function ProductDetailPage() {
             label={t('catalog.purchaseDate')}
             value={product.purchaseDate ? formatDate(product.purchaseDate, i18n.language) : ''}
           />
-          <DetailItem label={t('crud.purchasePrice')} value={formatCurrency(product.purchasePrice, i18n.language)} />
+          {owner ? (
+            <DetailItem
+              label={t('crud.purchasePrice')}
+              value={product.purchasePricePending ? t('catalog.purchasePricePending') : formatCurrency(product.purchasePrice, i18n.language)}
+            />
+          ) : null}
           <DetailItem label={t('crud.salePrice')} value={formatCurrency(product.salePrice, i18n.language)} />
           <DetailItem label={t('crud.minQuantity')} value={product.minQuantity} />
         </div>
@@ -106,21 +119,23 @@ export default function ProductDetailPage() {
         />
       </section>
 
-      <section>
-        <h2 className="mb-3 text-lg font-semibold text-ink">{t('catalog.relatedPurchases')}</h2>
-        <DataTable
-          columns={[
-            { key: 'reference', label: t('table.reference') },
-            { key: 'supplierName', label: t('crud.supplier') },
-            { key: 'date', label: t('table.date'), render: (row) => formatDate(row.date, i18n.language) },
-            { key: 'qty', label: t('crud.qty') },
-            { key: 'lineTotal', label: t('table.amount'), render: (row) => formatCurrency(row.lineTotal, i18n.language) },
-          ]}
-          rows={purchases}
-          emptyTitle={t('catalog.noPurchases')}
-          emptyDescription={t('catalog.noPurchasesHint')}
-        />
-      </section>
+      {owner ? (
+        <section>
+          <h2 className="mb-3 text-lg font-semibold text-ink">{t('catalog.relatedPurchases')}</h2>
+          <DataTable
+            columns={[
+              { key: 'reference', label: t('table.reference') },
+              { key: 'supplierName', label: t('crud.supplier') },
+              { key: 'date', label: t('table.date'), render: (row) => formatDate(row.date, i18n.language) },
+              { key: 'qty', label: t('crud.qty') },
+              { key: 'lineTotal', label: t('table.amount'), render: (row) => formatCurrency(row.lineTotal, i18n.language) },
+            ]}
+            rows={purchases}
+            emptyTitle={t('catalog.noPurchases')}
+            emptyDescription={t('catalog.noPurchasesHint')}
+          />
+        </section>
+      ) : null}
 
       <section>
         <h2 className="mb-3 text-lg font-semibold text-ink">{t('catalog.movements')}</h2>

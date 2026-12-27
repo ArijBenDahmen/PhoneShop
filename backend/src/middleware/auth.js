@@ -26,6 +26,10 @@ export function requireAuth(req, _res, next) {
         next(unauthorized())
         return
       }
+      if (user.active === false) {
+        next(forbidden('Ce compte est désactivé.', 'ACCOUNT_DISABLED'))
+        return
+      }
 
       if (user.role !== 'superadmin') {
         const store = user.storeId ? await getStoreById(user.storeId) : null
@@ -55,6 +59,14 @@ export function requireAuth(req, _res, next) {
 export function requireSuperAdmin(req, _res, next) {
   if (req.user?.role !== 'superadmin') {
     next(forbidden('Accès réservé au super administrateur.', 'SUPERADMIN_REQUIRED'))
+    return
+  }
+  next()
+}
+
+export function requireOwner(req, _res, next) {
+  if (req.user?.role !== 'owner' && req.user?.role !== 'admin') {
+    next(forbidden('Accès réservé au propriétaire de la boutique.', 'OWNER_REQUIRED'))
     return
   }
   next()

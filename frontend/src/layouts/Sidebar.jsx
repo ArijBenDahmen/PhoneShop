@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Smartphone, X } from 'lucide-react'
-import { navItems } from './navItems'
+import { visibleNavItems } from './navItems'
 import { cn } from '../utils/cn'
 import { useAuth } from '../app/AuthContext'
 
@@ -47,7 +47,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2">
-          {navItems.map((item) => {
+          {visibleNavItems(user).map((item) => {
             const Icon = item.icon
             return (
               <NavLink

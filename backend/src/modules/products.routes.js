@@ -4,10 +4,12 @@ import { Product, Purchase, Sale, StockMovement } from '../db/models.js'
 import { mapProduct, mapPurchase, mapSale, mapStockMovement } from '../db/mappers.js'
 import { getProductRow, listProducts } from '../db/queries.js'
 import { validate } from '../middleware/validate.js'
-import { asyncHandler, notFound } from '../utils/http.js'
+import { asyncHandler, badRequest, notFound } from '../utils/http.js'
 import { createId } from '../utils/ids.js'
 import { inTransaction } from '../db/transaction.js'
 import { tenantFilter, withStore } from '../tenant.js'
+import { requireOwner } from '../middleware/auth.js'
+import { isOwner, publicProduct, publicSale } from '../utils/permissions.js'
 import { stockStatus } from '../utils/money.js'
 import {
   applyStockChange,
@@ -15,6 +17,8 @@ import {
   assertUniqueProductField,
   blankToUndefined,
 } from '../utils/stock.js'
+import { ensureStoreCategory, listStoreCategories } from '../utils/categories.js'
+import { assertProductPhoto } from '../utils/photo.js'
 
 const router = Router()
 
@@ -32,10 +36,11 @@ const productSchema = z.object({
   capacity: z.string().optional().nullable(),
   warranty: z.string().optional().nullable(),
   purchaseDate: z.string().optional().nullable(),
-  purchasePrice: z.number().nonnegative(),
+  purchasePrice: z.number().nonnegative().optional().nullable(),
   salePrice: z.number().nonnegative(),
   quantity: z.number().int().nonnegative().optional(),
   minQuantity: z.number().int().nonnegative().optional(),
+  photo: z.string().optional().nullable(),
 })
 
 function uniqueFields(body) {
@@ -54,10 +59,20 @@ async function assertProductUniques(fields, excludeId) {
   await assertUniqueProductField('imei', fields.imei, excludeId)
 }
 
-function catalogPayload(body, current = {}) {
+function catalogPayload(body, current = {}, user) {
   const fields = uniqueFields({ ...current, ...body })
   const quantity = body.quantity ?? current.quantity ?? 0
   assertImeiQuantity(fields.imei, quantity)
+  const owner = isOwner(user)
+  const purchaseMissing = body.purchasePrice == null || body.purchasePrice === ''
+  if (owner && !current._id && purchaseMissing) {
+    throw badRequest('Le prix d’achat est obligatoire.', 'PURCHASE_PRICE_REQUIRED')
+  }
+  const purchasePricePending = !owner && !current._id
+    ? purchaseMissing
+    : body.purchasePrice != null
+      ? false
+      : Boolean(current.purchasePricePending)
   return {
     sku: fields.sku || current.sku || `PR-${createId('c').slice(2)}`,
     reference: fields.reference,
@@ -72,10 +87,12 @@ function catalogPayload(body, current = {}) {
     capacity: blankToUndefined(body.capacity ?? current.capacity),
     warranty: blankToUndefined(body.warranty ?? current.warranty),
     purchaseDate: blankToUndefined(body.purchaseDate ?? current.purchaseDate),
-    purchasePrice: body.purchasePrice ?? current.purchasePrice ?? 0,
+    purchasePrice: purchaseMissing ? (current.purchasePrice ?? 0) : body.purchasePrice,
+    purchasePricePending,
     salePrice: body.salePrice ?? current.salePrice ?? 0,
     quantity,
     minQuantity: body.minQuantity ?? current.minQuantity ?? 0,
+    photo: body.photo === undefined ? current.photo || '' : assertProductPhoto(body.photo),
     active: current.active !== false,
   }
 }
@@ -83,7 +100,7 @@ function catalogPayload(body, current = {}) {
 async function persistProduct(id, payload, { unsetEmpty = false } = {}) {
   const set = { ...payload }
   const unset = {}
-  for (const field of ['reference', 'barcode', 'imei', 'brand', 'model', 'color', 'capacity', 'warranty', 'purchaseDate']) {
+  for (const field of ['reference', 'barcode', 'imei', 'brand', 'model', 'color', 'capacity', 'warranty', 'purchaseDate', 'photo']) {
     if (!set[field]) {
       delete set[field]
       if (unsetEmpty) unset[field] = 1
@@ -94,19 +111,51 @@ async function persistProduct(id, payload, { unsetEmpty = false } = {}) {
   return Product.findOneAndUpdate(tenantFilter({ _id: id }), update, { new: true, upsert: false }).lean()
 }
 
-router.get('/', asyncHandler(async (_req, res) => res.json(await listProducts())))
+router.get('/', asyncHandler(async (req, res) => {
+  res.json((await listProducts()).map((product) => publicProduct(product, req.user)))
+}))
+
+router.get(
+  '/categories',
+  asyncHandler(async (_req, res) => {
+    res.json(await listStoreCategories())
+  }),
+)
+
+router.post(
+  '/categories',
+  validate(z.object({ name: z.string().min(1) })),
+  asyncHandler(async (req, res) => {
+    const name = await ensureStoreCategory(req.body.name)
+    res.status(201).json({ name, categories: await listStoreCategories() })
+  }),
+)
+
+router.get(
+  '/lookup',
+  asyncHandler(async (req, res) => {
+    const code = String(req.query.code || '').trim()
+    if (!code) throw badRequest('Code manquant.', 'CODE_REQUIRED')
+    const row = await Product.findOne(tenantFilter({ $or: [{ barcode: code }, { imei: code }] })).lean()
+    if (!row) {
+      res.json({ found: false, code })
+      return
+    }
+    res.json({ found: true, product: publicProduct(mapProduct(row), req.user) })
+  }),
+)
 
 router.get(
   '/low-stock',
-  asyncHandler(async (_req, res) => {
-    res.json((await listProducts()).filter((product) => product.active && stockStatus(product) === 'low'))
+  asyncHandler(async (req, res) => {
+    res.json((await listProducts()).filter((product) => product.active && stockStatus(product) === 'low').map((product) => publicProduct(product, req.user)))
   }),
 )
 
 router.get(
   '/out-of-stock',
-  asyncHandler(async (_req, res) => {
-    res.json((await listProducts()).filter((product) => product.active && stockStatus(product) === 'out'))
+  asyncHandler(async (req, res) => {
+    res.json((await listProducts()).filter((product) => product.active && stockStatus(product) === 'out').map((product) => publicProduct(product, req.user)))
   }),
 )
 
@@ -115,20 +164,21 @@ router.get(
   asyncHandler(async (req, res) => {
     const row = await getProductRow(req.params.id)
     if (!row) throw notFound('Produit introuvable')
-    const product = mapProduct(row)
+    const product = publicProduct(mapProduct(row), req.user)
+    const owner = isOwner(req.user)
     const [sales, purchases, movements] = await Promise.all([
       Sale.find(tenantFilter({ 'items.productId': row._id })).sort({ date: -1 }).lean(),
-      Purchase.find(tenantFilter({ 'items.productId': row._id })).sort({ date: -1 }).lean(),
+      owner ? Purchase.find(tenantFilter({ 'items.productId': row._id })).sort({ date: -1 }).lean() : Promise.resolve([]),
       StockMovement.find(tenantFilter({ productId: row._id })).sort({ date: -1, createdAt: -1 }).lean(),
     ])
 
     res.json({
       product,
-      stockValue: product.stockValue,
+      stockValue: owner ? mapProduct(row).stockValue : undefined,
       sales: sales.map((sale) => {
         const item = (sale.items || []).find((entry) => entry.productId === row._id)
         return {
-          ...mapSale(sale),
+          ...publicSale(mapSale(sale), req.user),
           qty: item?.qty || 0,
           lineTotal: Math.round(((Number(item?.qty) || 0) * (Number(item?.price) || 0) - (Number(item?.discount) || 0)) * 1000) / 1000,
         }
@@ -161,7 +211,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const product = mapProduct(await getProductRow(req.params.id))
     if (!product) throw notFound('Produit introuvable')
-    res.json(product)
+    res.json(publicProduct(product, req.user))
   }),
 )
 
@@ -169,7 +219,8 @@ router.post(
   '/',
   validate(productSchema),
   asyncHandler(async (req, res) => {
-    const payload = catalogPayload(req.body)
+    const payload = catalogPayload(req.body, {}, req.user)
+    payload.category = await ensureStoreCategory(payload.category)
     await assertProductUniques(uniqueFields(payload))
     const productId = await inTransaction(async () => {
       const id = createId('p')
@@ -189,23 +240,26 @@ router.post(
       }
       return id
     })
-    res.status(201).json(mapProduct(await getProductRow(productId)))
+    res.status(201).json(publicProduct(mapProduct(await getProductRow(productId)), req.user))
   }),
 )
 
 router.put(
   '/:id',
+  requireOwner,
   validate(productSchema.partial().extend({
     name: z.string().min(1).optional(),
     category: z.string().min(1).optional(),
     purchasePrice: z.number().nonnegative().optional(),
     salePrice: z.number().nonnegative().optional(),
+    photo: z.string().optional().nullable(),
   })),
   asyncHandler(async (req, res) => {
     await inTransaction(async () => {
       const current = await getProductRow(req.params.id)
       if (!current) throw notFound('Produit introuvable')
-      const payload = catalogPayload(req.body, current)
+      const payload = catalogPayload(req.body, current, req.user)
+      payload.category = await ensureStoreCategory(payload.category)
       await assertProductUniques(uniqueFields(payload), current._id)
 
       const nextQty = payload.quantity
@@ -230,6 +284,7 @@ router.put(
 
 router.patch(
   '/:id/deactivate',
+  requireOwner,
   asyncHandler(async (req, res) => {
     const current = await getProductRow(req.params.id)
     if (!current) throw notFound('Produit introuvable')
@@ -240,6 +295,7 @@ router.patch(
 
 router.patch(
   '/:id/activate',
+  requireOwner,
   asyncHandler(async (req, res) => {
     const current = await getProductRow(req.params.id)
     if (!current) throw notFound('Produit introuvable')
@@ -250,6 +306,7 @@ router.patch(
 
 router.delete(
   '/:id',
+  requireOwner,
   asyncHandler(async (req, res) => {
     const current = await getProductRow(req.params.id)
     if (!current) throw notFound('Produit introuvable')

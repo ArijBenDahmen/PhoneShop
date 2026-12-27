@@ -52,7 +52,13 @@ export default function LoginPage() {
       navigate(redirectTo, { replace: true })
     } catch (err) {
       const code = err?.response?.data?.code
-      setFormError(code === 'TOO_MANY_ATTEMPTS' ? t('auth.tooManyAttempts') : getApiErrorMessage(err, t('auth.error')))
+      setFormError(
+        code === 'TOO_MANY_ATTEMPTS'
+          ? t('auth.tooManyAttempts')
+          : code === 'ACCOUNT_DISABLED'
+            ? t('auth.accountDisabled')
+            : getApiErrorMessage(err, t('auth.error')),
+      )
     }
   }
 

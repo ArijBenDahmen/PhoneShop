@@ -17,10 +17,14 @@ import { formatCurrency, formatDateTime } from '../../utils/format'
 import { getApiErrorMessage } from '../../utils/apiError'
 import Receipt from './Receipt'
 import { printReceipt } from './printReceipt'
+import { useAuth } from '../../app/AuthContext'
+import { isOwner } from '../../utils/permissions'
 
 export default function SaleDetailPage() {
   const { id } = useParams()
   const { t, i18n } = useTranslation()
+  const { user } = useAuth()
+  const owner = isOwner(user)
   const { data, loading, error, reload } = useAsync(() => getSaleById(id), [id])
   const settings = useAsync(() => getSettings(), [])
   const shop = settings.data
@@ -83,9 +87,11 @@ export default function SaleDetailPage() {
                   <Button variant="secondary" onClick={openPay}>
                     {t('crud.updatePayment')}
                   </Button>
-                  <Button variant="danger" onClick={() => setCancelOpen(true)}>
-                    {t('pos.cancelSale')}
-                  </Button>
+                  {owner ? (
+                    <Button variant="danger" onClick={() => setCancelOpen(true)}>
+                      {t('pos.cancelSale')}
+                    </Button>
+                  ) : null}
                 </>
               ) : null}
             </>
@@ -101,7 +107,7 @@ export default function SaleDetailPage() {
           <p>{t('table.date')}: {formatDateTime(data.date, i18n.language)}</p>
           <p>{t('pos.total')}: {formatCurrency(data.total, i18n.language)}</p>
           <p>{t('pos.remainingDue')}: {formatCurrency(data.remainingDue, i18n.language)}</p>
-          <p>{t('pos.profit')}: {formatCurrency(data.profit, i18n.language)}</p>
+          {owner ? <p>{t('pos.profit')}: {formatCurrency(data.profit, i18n.language)}</p> : null}
         </div>
 
         {data.cancelled ? (
@@ -116,7 +122,7 @@ export default function SaleDetailPage() {
             { key: 'qty', label: t('crud.qty') },
             { key: 'price', label: t('crud.price'), render: (row) => formatCurrency(row.price, i18n.language) },
             { key: 'discount', label: t('pos.lineDiscount'), render: (row) => formatCurrency(row.discount, i18n.language) },
-            { key: 'cost', label: t('crud.purchasePrice'), render: (row) => formatCurrency(row.cost, i18n.language) },
+            ...(owner ? [{ key: 'cost', label: t('crud.purchasePrice'), render: (row) => formatCurrency(row.cost, i18n.language) }] : []),
             { key: 'lineTotal', label: t('table.amount'), render: (row) => formatCurrency(row.lineTotal, i18n.language) },
           ]}
           rows={(data.items || []).map((item, index) => ({ ...item, id: `${item.productId}-${index}` }))}

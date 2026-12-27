@@ -25,9 +25,13 @@ import SalesChart from './SalesChart'
 import RecentSales from './RecentSales'
 import RecentRepairs from './RecentRepairs'
 import AlertsPanel from './AlertsPanel'
+import { useAuth } from '../../app/AuthContext'
+import { isOwner } from '../../utils/permissions'
 
 export default function DashboardPage() {
   const { t, i18n } = useTranslation()
+  const { user } = useAuth()
+  const owner = isOwner(user)
   const statsQuery = useAsync(() => getDashboardStats(), [])
   const salesQuery = useAsync(() => getRecentSales(6), [])
   const repairsQuery = useAsync(() => getRecentRepairs(6), [])
@@ -73,12 +77,12 @@ export default function DashboardPage() {
                 <StatCard label={t('dashboard.repairsToday')} value={money(stats.repairsToday)} icon={Wrench} />
                 <StatCard label={t('dashboard.repairsMonth')} value={money(stats.repairsMonth)} icon={Wrench} tone="navy" />
                 <StatCard label={t('dashboard.collections')} value={money(stats.collections)} icon={Banknote} tone="success" />
-                <StatCard label={t('dashboard.expenses')} value={money(stats.expenses)} icon={Wallet} tone="warning" />
-                <StatCard label={t('dashboard.estimatedProfit')} value={money(stats.estimatedProfit)} icon={Receipt} tone="info" />
+                {owner ? <StatCard label={t('dashboard.expenses')} value={money(stats.expenses)} icon={Wallet} tone="warning" /> : null}
+                {owner ? <StatCard label={t('dashboard.estimatedProfit')} value={money(stats.estimatedProfit)} icon={Receipt} tone="info" /> : null}
                 <StatCard label={t('dashboard.productsCount')} value={formatNumber(stats.productsCount, i18n.language)} icon={Package} />
                 <StatCard label={t('dashboard.lowStock')} value={formatNumber(stats.lowStock, i18n.language)} icon={TriangleAlert} tone="warning" />
                 <StatCard label={t('dashboard.repairsInProgress')} value={formatNumber(stats.repairsInProgress, i18n.language)} icon={Wrench} tone="info" />
-                <StatCard label={t('dashboard.supplierDebts')} value={money(stats.supplierDebts)} icon={Boxes} tone="danger" />
+                {owner ? <StatCard label={t('dashboard.supplierDebts')} value={money(stats.supplierDebts)} icon={Boxes} tone="danger" /> : null}
               </>
             )}
         </div>

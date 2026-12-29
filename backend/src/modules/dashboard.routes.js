@@ -4,6 +4,8 @@ import { asyncHandler } from '../utils/http.js'
 import { addDays, endOfDay, isSameDay, isSameMonth, monthKey, startOfDay, toInputDate, weekKey } from '../utils/dates.js'
 import { estimatedProfit, remainingDebt, repairAmount, stockStatus } from '../utils/money.js'
 import { isOwner } from '../utils/permissions.js'
+import { requireOwner } from '../middleware/auth.js'
+import { buildSalesReport } from '../utils/salesReport.js'
 
 const router = Router()
 
@@ -70,6 +72,16 @@ router.get(
       repairsInProgress: repairs.filter((repair) => ['pending', 'in_progress'].includes(repair.status)).length,
       supplierDebts: owner ? sumBy(invoices, remainingDebt) : undefined,
     })
+  }),
+)
+
+router.get(
+  '/sales-report',
+  requireOwner,
+  asyncHandler(async (req, res) => {
+    const period = String(req.query.period || 'day')
+    const key = /^\d{4}(-\d{2}){0,2}$/.test(req.query.key || '') ? req.query.key : undefined
+    res.json(buildSalesReport(await listSales(), { period, key }))
   }),
 )
 

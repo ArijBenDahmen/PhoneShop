@@ -2,6 +2,9 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PackagePlus, ScanLine, Wrench } from 'lucide-react'
 import PageHeader from '../../components/ui/PageHeader'
+import SalesReport from './SalesReport'
+import { useAuth } from '../../app/AuthContext'
+import { isOwner } from '../../utils/permissions'
 
 const actions = [
   { to: '/pos', key: 'sell', icon: ScanLine },
@@ -11,11 +14,12 @@ const actions = [
 
 export default function DashboardPage() {
   const { t } = useTranslation()
+  const { user } = useAuth()
 
   return (
     <div className="space-y-6">
       <PageHeader title={t('nav.home')} />
-      <div className="grid gap-4">
+      <div className="grid gap-4 lg:grid-cols-3">
         {actions.map((action) => {
           const Icon = action.icon
           return (
@@ -32,6 +36,7 @@ export default function DashboardPage() {
           )
         })}
       </div>
+      {isOwner(user) ? <SalesReport /> : null}
     </div>
   )
 }

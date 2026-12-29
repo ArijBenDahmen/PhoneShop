@@ -525,5 +525,20 @@
     "total": "Total",
     "balance": "Solde",
     "purchases": "Achats"
+  },
+  "report": {
+    "title": "Mes ventes",
+    "day": "Jour",
+    "month": "Mois",
+    "year": "Année",
+    "date": "Date",
+    "total": "Total vendu",
+    "profit": "Bénéfice",
+    "salesCount": "Nombre de ventes",
+    "units": "Articles vendus",
+    "products": "Produits vendus",
+    "empty": "Aucune vente pour cette période.",
+    "history": "Rapport",
+    "download": "Excel"
   }
 }

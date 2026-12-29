@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { StockMovement } from '../db/models.js'
+import { Product, StockMovement } from '../db/models.js'
 import { mapProduct, mapStockMovement } from '../db/mappers.js'
 import { getProductRow, listProducts } from '../db/queries.js'
 import { validate } from '../middleware/validate.js'
@@ -11,6 +11,7 @@ import { applyStockChange, movementDate } from '../utils/stock.js'
 import { tenantFilter } from '../tenant.js'
 import { requireOwner } from '../middleware/auth.js'
 import { publicProduct } from '../utils/permissions.js'
+import { assertUniqueImeis, isImeiTracked, productImeis, requireImeiList } from '../utils/imei.js'
 
 const router = Router()
 
@@ -80,6 +81,45 @@ router.get(
     }
     const rows = await StockMovement.find(tenantFilter(filter)).sort({ date: -1, createdAt: -1 }).lean()
     res.json(rows.map(mapStockMovement))
+  }),
+)
+
+router.post(
+  '/add',
+  requireOwner,
+  validate(z.object({
+    productId: z.string().min(1),
+    quantity: z.number().int().positive().default(1),
+    imeis: z.array(z.string()).optional(),
+  })),
+  asyncHandler(async (req, res) => {
+    const product = await getProductRow(req.body.productId)
+    if (!product) throw notFound('Produit introuvable')
+    if (product.active === false) throw badRequest('Produit désactivé.', 'PRODUCT_INACTIVE')
+    const quantity = req.body.quantity || 1
+
+    const updated = await inTransaction(async () => {
+      let nextImeis = productImeis(product)
+      if (isImeiTracked(product)) {
+        const added = requireImeiList(req.body.imeis, quantity)
+        await assertUniqueImeis(added, product._id)
+        nextImeis = [...nextImeis, ...added]
+        await Product.findOneAndUpdate(tenantFilter({ _id: product._id }), {
+          imeiTracked: true,
+          imeis: nextImeis,
+          imei: nextImeis[0],
+        })
+      }
+      const fresh = await getProductRow(product._id)
+      return applyStockChange({
+        product: fresh,
+        delta: quantity,
+        type: 'in',
+        reason: 'stock_add',
+        source: 'manual',
+      })
+    })
+    res.status(201).json(publicProduct(mapProduct(updated), req.user))
   }),
 )
 

@@ -18,5 +18,5 @@ export function attachTenant(req, _res, next) {
     delete req.query.storeId
     delete req.query.store
   }
-  runWithStore(req.user.storeId, () => next())
+  runWithStore(req.user.storeId, () => next(), req.user)
 }

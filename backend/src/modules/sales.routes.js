@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { Sale } from '../db/models.js'
+import { Product, Sale } from '../db/models.js'
 import { getClientRow, getProductRow, getSaleById, listSales, nextStoreReference } from '../db/queries.js'
 import { validate } from '../middleware/validate.js'
 import { asyncHandler, badRequest, forbidden, notFound } from '../utils/http.js'
@@ -10,6 +10,7 @@ import { paymentStatus, roundTnd } from '../utils/money.js'
 import { inTransaction } from '../db/transaction.js'
 import { applyStockChange } from '../utils/stock.js'
 import { tenantFilter, withStore } from '../tenant.js'
+import { isImeiTracked, normalizeImei, productImeis } from '../utils/imei.js'
 import { requireOwner } from '../middleware/auth.js'
 import { isOwner, publicSale } from '../utils/permissions.js'
 
@@ -30,6 +31,7 @@ const saleSchema = z.object({
         qty: z.number().int().positive(),
         price: z.number().nonnegative().optional(),
         discount: z.number().nonnegative().optional(),
+        imeis: z.array(z.string()).optional(),
       }),
     )
     .min(1),
@@ -74,8 +76,23 @@ router.post(
         const product = await getProductRow(item.productId)
         if (!product) throw notFound(`Produit introuvable: ${item.productId}`)
         if (product.active === false) throw badRequest(`Produit désactivé: ${product.name}`, 'PRODUCT_INACTIVE')
-        if (product.imei && item.qty !== 1) {
-          throw badRequest(`Un produit IMEI se vend à l’unité: ${product.name}`, 'IMEI_QUANTITY')
+        const availableImeis = productImeis(product)
+        let soldImeis = []
+        if (isImeiTracked(product)) {
+          const requested = (item.imeis || []).map(normalizeImei).filter(Boolean)
+          if (requested.length) {
+            if (requested.length !== item.qty) {
+              throw badRequest(`Indiquez l’IMEI de chaque unité: ${product.name}`, 'IMEI_REQUIRED')
+            }
+            if (requested.some((imei) => !availableImeis.includes(imei))) {
+              throw badRequest(`IMEI indisponible pour ${product.name}`, 'IMEI_UNAVAILABLE')
+            }
+            soldImeis = requested
+          } else if (item.qty === 1 && availableImeis.length >= 1) {
+            soldImeis = [availableImeis[0]]
+          } else if (item.qty !== 1) {
+            throw badRequest(`Un produit IMEI se vend à l’unité: ${product.name}`, 'IMEI_QUANTITY')
+          }
         }
         if (product.quantity < item.qty) {
           throw badRequest(`Stock insuffisant pour ${product.name}`, 'INSUFFICIENT_STOCK')
@@ -97,6 +114,7 @@ router.post(
           price,
           discount,
           cost: product.purchasePrice,
+          imeis: soldImeis,
         })
       }
 
@@ -146,6 +164,7 @@ router.post(
           price: item.price,
           discount: item.discount,
           cost: item.cost,
+          imeis: item.imeis || [],
         })),
         payments: paid
           ? [{ amount: paid, method: paymentMethod, date: stamp, note: '' }]
@@ -162,6 +181,14 @@ router.post(
           documentRef: reference,
           source: 'sale',
         })
+        if (item.imeis?.length) {
+          const left = productImeis(fresh).filter((imei) => !item.imeis.includes(imei))
+          await Product.findOneAndUpdate(tenantFilter({ _id: item.product._id }), {
+            imeis: left,
+            imei: left[0] || '',
+            imeiTracked: true,
+          })
+        }
       }
       return id
     })
@@ -230,6 +257,14 @@ router.patch(
           note: req.body.reason,
           source: 'sale',
         })
+        if (item.imeis?.length) {
+          const restored = [...new Set([...productImeis(product), ...item.imeis])]
+          await Product.findOneAndUpdate(tenantFilter({ _id: product._id }), {
+            imeis: restored,
+            imei: restored[0] || '',
+            imeiTracked: true,
+          })
+        }
       }
 
       await Sale.findOneAndUpdate(tenantFilter({ _id: current._id }), {

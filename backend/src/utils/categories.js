@@ -4,8 +4,12 @@ import { badRequest } from './http.js'
 
 export const DEFAULT_CATEGORIES = ['smartphone', 'accessory']
 
-function normalizeCategory(name) {
-  return String(name || '').trim()
+export function normalizeCategory(name) {
+  return String(name || '').trim().replace(/\s+/g, ' ')
+}
+
+export function categoryKey(name) {
+  return normalizeCategory(name).toLowerCase()
 }
 
 export async function listStoreCategories() {
@@ -14,9 +18,9 @@ export async function listStoreCategories() {
   const fromProducts = await Product.distinct('category', tenantFilter())
   const names = []
   const seen = new Set()
-  for (const name of [...DEFAULT_CATEGORIES, ...(setting?.categories || []), ...fromProducts]) {
+  for (const name of [...(setting?.categories || []), ...fromProducts, ...DEFAULT_CATEGORIES]) {
     const value = normalizeCategory(name)
-    const key = value.toLowerCase()
+    const key = categoryKey(value)
     if (!value || seen.has(key)) continue
     seen.add(key)
     names.push(value)
@@ -28,7 +32,7 @@ export async function ensureStoreCategory(name) {
   const value = normalizeCategory(name)
   if (!value) throw badRequest('La catégorie est obligatoire.', 'CATEGORY_REQUIRED')
   const existing = await listStoreCategories()
-  const found = existing.find((item) => item.toLowerCase() === value.toLowerCase())
+  const found = existing.find((item) => categoryKey(item) === categoryKey(value))
   if (found) return found
 
   const storeId = currentStoreId()

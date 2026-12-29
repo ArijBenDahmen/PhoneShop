@@ -37,6 +37,7 @@ router.get(
             matches(item.reference, query) ||
             matches(item.barcode, query) ||
             matches(item.imei, query) ||
+            (item.imeis || []).some((imei) => matches(imei, query)) ||
             matches(item.brand, query) ||
             matches(item.model, query),
         )

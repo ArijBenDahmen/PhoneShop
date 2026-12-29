@@ -1,13 +1,14 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Smartphone, X } from 'lucide-react'
-import { visibleNavItems } from './navItems'
+import { isMorePath, mainNavItems } from './navItems'
 import { cn } from '../utils/cn'
 import { useAuth } from '../app/AuthContext'
 
 export default function Sidebar({ mobileOpen, onCloseMobile }) {
   const { t } = useTranslation()
   const { user } = useAuth()
+  const { pathname } = useLocation()
 
   return (
     <>
@@ -47,7 +48,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2">
-          {visibleNavItems(user).map((item) => {
+          {mainNavItems.map((item) => {
             const Icon = item.icon
             return (
               <NavLink
@@ -58,7 +59,9 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
                 className={({ isActive }) =>
                   cn(
                     'flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-semibold transition-all duration-300',
-                    isActive ? 'accent' : 'text-muted hover:bg-primary-soft hover:text-primary hover:ps-5',
+                    isActive || (item.to === '/more' && isMorePath(pathname))
+                      ? 'accent'
+                      : 'text-muted hover:bg-primary-soft hover:text-primary hover:ps-5',
                   )
                 }
               >

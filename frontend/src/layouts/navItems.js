@@ -11,15 +11,20 @@ import {
   Wallet,
   BarChart3,
   Settings,
+  Ellipsis,
 } from 'lucide-react'
 
-export const navItems = [
-  { to: '/', key: 'dashboard', icon: LayoutDashboard, end: true },
+export const mainNavItems = [
+  { to: '/', key: 'home', icon: LayoutDashboard, end: true },
+  { to: '/pos', key: 'sell', icon: ScanLine },
   { to: '/products', key: 'products', icon: Package },
-  { to: '/stock', key: 'stock', icon: Warehouse },
-  { to: '/pos', key: 'pos', icon: ScanLine },
-  { to: '/sales', key: 'sales', icon: ShoppingCart },
   { to: '/repairs', key: 'repairs', icon: Wrench },
+  { to: '/more', key: 'more', icon: Ellipsis },
+]
+
+export const moreNavItems = [
+  { to: '/stock', key: 'stock', icon: Warehouse },
+  { to: '/sales', key: 'sales', icon: ShoppingCart },
   { to: '/clients', key: 'clients', icon: Users },
   { to: '/suppliers', key: 'suppliers', icon: Truck, ownerOnly: true },
   { to: '/purchases', key: 'purchases', icon: ShoppingBag, ownerOnly: true },
@@ -28,16 +33,21 @@ export const navItems = [
   { to: '/settings', key: 'settings', icon: Settings },
 ]
 
-export function visibleNavItems(user) {
+export function visibleMoreItems(user) {
   const owner = user?.role === 'owner' || user?.role === 'admin'
-  return navItems.filter((item) => !item.ownerOnly || owner)
+  return moreNavItems.filter((item) => !item.ownerOnly || owner)
+}
+
+export function isMorePath(pathname) {
+  return moreNavItems.some((item) => pathname === item.to || pathname.startsWith(`${item.to}/`))
 }
 
 export const pageTitleKeys = {
-  '/': 'dashboard.title',
+  '/': 'nav.home',
+  '/more': 'nav.more',
   '/products': 'pages.products.title',
   '/stock': 'pages.stock.title',
-  '/pos': 'pages.pos.title',
+  '/pos': 'nav.sell',
   '/sales': 'pages.sales.title',
   '/repairs': 'pages.repairs.title',
   '/clients': 'pages.clients.title',

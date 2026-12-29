@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus, Wrench } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import PageHeader from '../../components/ui/PageHeader'
@@ -26,11 +27,13 @@ const statuses = ['pending', 'in_progress', 'ready', 'delivered', 'cancelled']
 
 export default function RepairsPage() {
   const { t, i18n } = useTranslation()
+  const [searchParams, setSearchParams] = useSearchParams()
   const { data, loading, error, reload } = useAsync(() => getRepairs(), [])
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(null)
   const [clients, setClients] = useState([])
+  const [clientsReady, setClientsReady] = useState(false)
   const rows = filterRows(data, query, ['reference', 'clientName', 'device', 'issue', 'status'])
 
   const schema = useMemo(
@@ -54,7 +57,21 @@ export default function RepairsPage() {
     getClients()
       .then(setClients)
       .catch((err) => toast.error(getApiErrorMessage(err, t('common.error'))))
+      .finally(() => setClientsReady(true))
   }, [t])
+
+  useEffect(() => {
+    if (searchParams.get('new') !== '1' || !clientsReady) return
+    if (!clients.length) {
+      toast.error(t('crud.needClient'))
+      setSearchParams({}, { replace: true })
+      return
+    }
+    setEditing(null)
+    reset({ clientId: clients[0]?.id || '', device: '', issue: '', status: 'pending', estimatedCost: 0 })
+    setOpen(true)
+    setSearchParams({}, { replace: true })
+  }, [clients, clientsReady, reset, searchParams, setSearchParams, t])
 
   const onSubmit = async (values) => {
     try {

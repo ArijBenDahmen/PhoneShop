@@ -39,8 +39,12 @@ const productSchema = new mongoose.Schema(
     reference: { type: String },
     barcode: { type: String },
     imei: { type: String },
+    imeis: { type: [String], default: [] },
+    imeiTracked: { type: Boolean, default: false },
     name: { type: String, required: true },
     category: { type: String, required: true },
+    supplierId: String,
+    supplierName: String,
     brand: String,
     model: String,
     condition: { type: String, enum: ['new', 'used'], default: 'new' },
@@ -74,6 +78,8 @@ const stockMovementSchema = new mongoose.Schema(
     note: String,
     source: { type: String, default: 'manual' },
     reference: String,
+    userId: String,
+    userName: String,
   },
   { timestamps: { createdAt: true, updatedAt: false }, versionKey: false },
 )
@@ -112,6 +118,7 @@ const saleItemSchema = new mongoose.Schema(
     price: Number,
     discount: { type: Number, default: 0 },
     cost: Number,
+    imeis: { type: [String], default: [] },
   },
   { _id: false },
 )
@@ -267,6 +274,7 @@ productSchema.index(
   { storeId: 1, imei: 1 },
   { unique: true, partialFilterExpression: { imei: { $type: 'string', $gt: '' } } },
 )
+productSchema.index({ storeId: 1, imeis: 1 })
 saleSchema.index({ storeId: 1, reference: 1 }, { unique: true })
 repairSchema.index({ storeId: 1, reference: 1 }, { unique: true })
 purchaseSchema.index({ storeId: 1, reference: 1 }, { unique: true })

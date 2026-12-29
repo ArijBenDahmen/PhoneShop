@@ -20,6 +20,11 @@ export async function createStockMovement(payload) {
   return data
 }
 
+export async function addProductStock(payload) {
+  const { data } = await api.post('/stock/add', payload)
+  return data
+}
+
 export async function adjustStock(payload) {
   const { data } = await api.post('/stock/adjustments', payload)
   return data

@@ -22,6 +22,7 @@ import PurchasesPage from '../features/purchases/PurchasesPage'
 import ExpensesPage from '../features/expenses/ExpensesPage'
 import ReportsPage from '../features/reports/ReportsPage'
 import SettingsPage from '../features/settings/SettingsPage'
+import MorePage from '../features/more/MorePage'
 import NotFoundPage from '../features/shared/NotFoundPage'
 
 export default function AppRouter() {
@@ -41,6 +42,7 @@ export default function AppRouter() {
         <Route element={<StoreRoute />}>
           <Route element={<AppLayout />}>
             <Route path="/" element={<DashboardPage />} />
+            <Route path="/more" element={<MorePage />} />
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/products/:id" element={<ProductDetailPage />} />
             <Route path="/stock" element={<StockPage />} />

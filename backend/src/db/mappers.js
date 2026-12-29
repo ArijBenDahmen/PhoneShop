@@ -27,8 +27,12 @@ export function mapProduct(row) {
     reference: row.reference || '',
     barcode: row.barcode || '',
     imei: row.imei || '',
+    imeis: Array.isArray(row.imeis) && row.imeis.length ? row.imeis : (row.imei ? [row.imei] : []),
+    imeiTracked: Boolean(row.imeiTracked || row.imei || (row.imeis || []).length),
     name: row.name,
     category: row.category,
+    supplierId: row.supplierId || '',
+    supplierName: row.supplierName || '',
     brand: row.brand || '',
     model: row.model || '',
     condition: row.condition || 'new',
@@ -209,6 +213,8 @@ export function mapStockMovement(row) {
     documentRef: row.documentRef || row.reference || '',
     note: row.note || '',
     source: row.source || 'manual',
+    userId: row.userId || '',
+    userName: row.userName || '',
     createdAt: row.createdAt,
   }
 }

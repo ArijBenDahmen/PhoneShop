@@ -3,12 +3,16 @@ import { unauthorized } from './utils/http.js'
 
 const storage = new AsyncLocalStorage()
 
-export function runWithStore(storeId, fn) {
-  return storage.run({ storeId }, fn)
+export function runWithStore(storeId, fn, user = null) {
+  return storage.run({ storeId, user }, fn)
 }
 
 export function currentStoreId() {
   return storage.getStore()?.storeId || null
+}
+
+export function currentUser() {
+  return storage.getStore()?.user || null
 }
 
 export function requireStoreId() {

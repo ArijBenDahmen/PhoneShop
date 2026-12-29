@@ -2,7 +2,7 @@ import { Product, StockMovement } from '../db/models.js'
 import { badRequest } from './http.js'
 import { createId } from './ids.js'
 import { toInputDate } from './dates.js'
-import { tenantFilter, withStore } from '../tenant.js'
+import { currentUser, tenantFilter, withStore } from '../tenant.js'
 
 export function blankToUndefined(value) {
   const text = String(value ?? '').trim()
@@ -17,7 +17,10 @@ export function assertImeiQuantity(imei, quantity) {
 
 export async function assertUniqueProductField(field, value, excludeId) {
   if (!value) return
-  const found = await Product.findOne(tenantFilter({ [field]: value, _id: { $ne: excludeId || null } })).lean()
+  const query = field === 'imei'
+    ? { _id: { $ne: excludeId || null }, $or: [{ imei: value }, { imeis: value }] }
+    : { [field]: value, _id: { $ne: excludeId || null } }
+  const found = await Product.findOne(tenantFilter(query)).lean()
   if (!found) return
   const codes = {
     sku: 'DUPLICATE_CODE',
@@ -47,7 +50,9 @@ export async function applyStockChange({
   // la base vérifie la quantité et la modifie en une seule opération
   const condition = { _id: product._id }
   if (change < 0) condition.quantity = { $gte: -change }
-  else if (product.imei) condition.quantity = { $lte: 1 - change }
+  else if (product.imei && !product.imeiTracked && !(product.imeis || []).length) {
+    condition.quantity = { $lte: 1 - change }
+  }
 
   const updated = await Product.findOneAndUpdate(
     tenantFilter(condition),
@@ -72,6 +77,8 @@ export async function applyStockChange({
     note: blankToUndefined(note) || undefined,
     source: source || 'manual',
     reference: blankToUndefined(documentRef) || undefined,
+    userId: currentUser()?.id || undefined,
+    userName: currentUser()?.name || undefined,
   }))
   return updated
 }

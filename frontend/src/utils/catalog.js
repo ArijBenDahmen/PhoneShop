@@ -5,6 +5,7 @@ const reasonKeys = {
   product_update: 'catalog.reasonProductUpdate',
   opening: 'catalog.reasonOpening',
   sale_cancel: 'catalog.reasonSaleCancel',
+  stock_add: 'catalog.reasonStockAdd',
 }
 
 const sourceKeys = {

@@ -69,3 +69,13 @@ export async function lookupProductCode(code) {
   const { data } = await api.get('/products/lookup', { params: { code } })
   return data
 }
+
+export async function getProductSuppliers() {
+  const { data } = await api.get('/products/suppliers')
+  return data
+}
+
+export async function createProductSupplier(payload) {
+  const { data } = await api.post('/products/suppliers', payload)
+  return data
+}

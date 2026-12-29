@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Camera, Eye, History, Package, Plus, ScanLine } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import PageHeader from '../../components/ui/PageHeader'
@@ -23,14 +23,15 @@ import { useAsync } from '../../hooks/useAsync'
 import {
   activateProduct,
   createProduct,
-  createProductCategory,
   deactivateProduct,
   getProductCategories,
   getProductHistory,
+  getProductSuppliers,
   getProducts,
   lookupProductCode,
   updateProduct,
 } from '../../services/productService'
+import { addProductStock } from '../../services/stockService'
 import { formatCurrency, formatDate } from '../../utils/format'
 import { getApiErrorMessage } from '../../utils/apiError'
 import { categoryLabel, movementReasonLabel, movementSourceLabel, stockStatusKey } from '../../utils/catalog'
@@ -47,7 +48,7 @@ const emptyValues = {
   barcode: '',
   imei: '',
   name: '',
-  category: 'smartphone',
+  category: '',
   brand: '',
   model: '',
   condition: 'new',
@@ -80,10 +81,12 @@ function looksLikeImei(code) {
 export default function ProductsPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const { user } = useAuth()
   const owner = isOwner(user)
   const { data, loading, error, reload } = useAsync(() => getProducts(), [])
   const categoriesQuery = useAsync(() => getProductCategories(), [])
+  const suppliersQuery = useAsync(() => getProductSuppliers(), [])
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
   const [condition, setCondition] = useState('')
@@ -97,11 +100,20 @@ export default function ProductsPage() {
   const [historyProduct, setHistoryProduct] = useState(null)
   const [historyRows, setHistoryRows] = useState([])
   const [scanOpen, setScanOpen] = useState(false)
-  const [scanTarget, setScanTarget] = useState('page')
   const [newCategory, setNewCategory] = useState('')
-  const [showDetails, setShowDetails] = useState(false)
+  const [supplierId, setSupplierId] = useState('')
+  const [newSupplierName, setNewSupplierName] = useState('')
+  const [supplierDetailsOpen, setSupplierDetailsOpen] = useState(false)
+  const [newSupplierPhone, setNewSupplierPhone] = useState('')
+  const [newSupplierAddress, setNewSupplierAddress] = useState('')
+  const [newSupplierNotes, setNewSupplierNotes] = useState('')
+  const [stockProduct, setStockProduct] = useState(null)
+  const [stockQty, setStockQty] = useState(1)
+  const [stockImeis, setStockImeis] = useState([''])
+  const [stockSaving, setStockSaving] = useState(false)
 
-  const categories = categoriesQuery.data || ['smartphone', 'accessory']
+  const categories = categoriesQuery.data || []
+  const suppliers = suppliersQuery.data || []
 
   const schema = useMemo(
     () =>
@@ -112,7 +124,7 @@ export default function ProductsPage() {
           barcode: z.string().optional(),
           imei: z.string().optional(),
           name: z.string().min(1, t('crud.required')),
-          category: z.string().min(1, t('crud.required')),
+          category: z.string().optional(),
           brand: z.string().optional(),
           model: z.string().optional(),
           condition: z.enum(['new', 'used']),
@@ -147,11 +159,14 @@ export default function ProductsPage() {
 
   const imeiValue = watch('imei')
   const photoValue = watch('photo')
-  const categoryValue = watch('category')
-
-  useEffect(() => {
-    if (!categoryValue && categories[0]) setValue('category', categories[0])
-  }, [categories, categoryValue, setValue])
+  const resetSupplierFields = (product = null) => {
+    setSupplierId(product?.supplierId || '')
+    setNewSupplierName('')
+    setSupplierDetailsOpen(false)
+    setNewSupplierPhone('')
+    setNewSupplierAddress('')
+    setNewSupplierNotes('')
+  }
 
   const filtered = useMemo(() => {
     let rows = filterRows(data, query, ['name', 'sku', 'reference', 'barcode', 'imei', 'brand', 'model'])
@@ -176,14 +191,25 @@ export default function ProductsPage() {
 
   const openCreate = (preset = {}) => {
     setEditing(null)
-    setShowDetails(Boolean(preset.barcode || preset.imei))
-    reset({ ...emptyValues, category: categories[0] || 'smartphone', ...preset })
+    setNewCategory('')
+    resetSupplierFields()
+    reset({ ...emptyValues, category: categories[0] || '', ...preset })
     setOpen(true)
   }
 
+  useEffect(() => {
+    if (searchParams.get('new') === '1') {
+      const code = String(searchParams.get('code') || '').trim()
+      const preset = !code ? {} : looksLikeImei(code) ? { imei: code } : { barcode: code }
+      openCreate(preset)
+      setSearchParams({}, { replace: true })
+    }
+  }, [searchParams, setSearchParams])
+
   const openEdit = (product) => {
     setEditing(product)
-    setShowDetails(true)
+    setNewCategory('')
+    resetSupplierFields(product)
     reset({
       sku: product.sku || '',
       reference: product.reference || '',
@@ -227,12 +253,6 @@ export default function ProductsPage() {
         return
       }
       const preset = looksLikeImei(code) ? { imei: code } : { barcode: code }
-      if (scanTarget === 'form' && open) {
-        setValue(looksLikeImei(code) ? 'imei' : 'barcode', code)
-        setShowDetails(true)
-        toast.success(t('catalog.scanFilled'))
-        return
-      }
       openCreate(preset)
       toast.success(t('catalog.scanFilled'))
     } catch (err) {
@@ -252,27 +272,25 @@ export default function ProductsPage() {
     }
   }
 
-  const addCategory = async () => {
-    const name = newCategory.trim()
-    if (!name) return
-    try {
-      const created = await createProductCategory(name)
-      setValue('category', created.name)
-      setNewCategory('')
-      categoriesQuery.reload()
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, t('common.error')))
-    }
-  }
-
   const onSubmit = async (values) => {
     try {
+      const categoryName = newCategory.trim() || String(values.category || '').trim()
+      if (!categoryName) {
+        toast.error(t('crud.required'))
+        return
+      }
       const payload = {
         ...values,
+        category: categoryName,
         salePrice: Number(values.salePrice),
         quantity: Number(values.quantity),
         minQuantity: Number(values.minQuantity),
         photo: values.photo || '',
+        supplierId: newSupplierName.trim() ? '' : supplierId,
+        newSupplierName: newSupplierName.trim(),
+        newSupplierPhone: newSupplierPhone.trim(),
+        newSupplierAddress: newSupplierAddress.trim(),
+        newSupplierNotes: newSupplierNotes.trim(),
       }
       if (values.purchasePrice === '' || values.purchasePrice == null) {
         if (owner) payload.purchasePrice = 0
@@ -290,6 +308,7 @@ export default function ProductsPage() {
       setOpen(false)
       reload()
       categoriesQuery.reload()
+      suppliersQuery.reload()
     } catch (err) {
       toast.error(getApiErrorMessage(err, t('common.error')))
     }
@@ -380,6 +399,15 @@ export default function ProductsPage() {
           <Button variant="ghost" size="icon" onClick={() => openHistory(row)} aria-label={t('catalog.history')}>
             <History size={16} />
           </Button>
+          {owner ? (
+            <Button size="sm" variant="secondary" onClick={() => {
+              setStockProduct(row)
+              setStockQty(1)
+              setStockImeis([''])
+            }}>
+              {t('catalog.addStock')}
+            </Button>
+          ) : null}
           {owner ? <RowActions onEdit={() => openEdit(row)} /> : null}
           {owner ? (
             <Button size="sm" variant="secondary" onClick={() => setStatusTarget(row)}>
@@ -400,10 +428,7 @@ export default function ProductsPage() {
           <>
             <Button
               variant="secondary"
-              onClick={() => {
-                setScanTarget('page')
-                setScanOpen(true)
-              }}
+              onClick={() => setScanOpen(true)}
             >
               <ScanLine size={16} />
               {t('catalog.scan')}
@@ -524,17 +549,54 @@ export default function ProductsPage() {
 
           <Input label={t('crud.name')} error={errors.name?.message} {...register('name')} />
           <Select label={t('crud.category')} error={errors.category?.message} {...register('category')}>
+            <option value="">{t('catalog.chooseCategory')}</option>
             {categories.map((item) => (
               <option key={item} value={item}>{categoryLabel(item, t)}</option>
             ))}
           </Select>
-          <div className="flex gap-2">
+          <Input
+            label={t('catalog.newCategory')}
+            placeholder={t('catalog.categoryFree')}
+            value={newCategory}
+            onChange={(event) => setNewCategory(event.target.value)}
+          />
+          <div className="space-y-2 rounded-2xl bg-white/70 p-3">
+            <p className="text-sm font-medium text-ink">{t('catalog.supplierOptional')}</p>
+            {suppliers.map((supplier) => (
+              <label key={supplier.id} className="flex items-center gap-3 text-sm font-semibold">
+                <input
+                  type="checkbox"
+                  checked={supplierId === supplier.id && !newSupplierName.trim()}
+                  onChange={() => {
+                    setNewSupplierName('')
+                    setSupplierId((current) => (current === supplier.id ? '' : supplier.id))
+                  }}
+                />
+                {supplier.name}
+              </label>
+            ))}
             <Input
-              label={t('catalog.newCategory')}
-              value={newCategory}
-              onChange={(event) => setNewCategory(event.target.value)}
+              label={t('catalog.newSupplierName')}
+              value={newSupplierName}
+              onChange={(event) => {
+                setNewSupplierName(event.target.value)
+                if (event.target.value.trim()) setSupplierId('')
+              }}
             />
-            <Button className="mt-7" variant="secondary" onClick={addCategory}>{t('catalog.createCategory')}</Button>
+            <button
+              type="button"
+              className="text-start text-sm font-semibold text-primary"
+              onClick={() => setSupplierDetailsOpen((value) => !value)}
+            >
+              {t('catalog.supplierDetails')}
+            </button>
+            {supplierDetailsOpen ? (
+              <div className="grid gap-3">
+                <Input label={t('crud.phone')} value={newSupplierPhone} onChange={(event) => setNewSupplierPhone(event.target.value)} />
+                <Input label={t('catalog.supplierAddress')} value={newSupplierAddress} onChange={(event) => setNewSupplierAddress(event.target.value)} />
+                <Input label={t('crud.notes')} value={newSupplierNotes} onChange={(event) => setNewSupplierNotes(event.target.value)} />
+              </div>
+            ) : null}
           </div>
           {owner || !editing ? (
             <Input
@@ -560,51 +622,18 @@ export default function ProductsPage() {
             error={errors.quantity?.message}
             {...register('quantity')}
           />
-
-          <button
-            type="button"
-            className="text-start text-sm font-semibold text-primary"
-            onClick={() => setShowDetails((value) => !value)}
-          >
-            {t('catalog.moreDetails')}
-          </button>
-
-          {showDetails ? (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setScanTarget('form')
-                    setScanOpen(true)
-                  }}
-                >
-                  <ScanLine size={16} />
-                  {t('catalog.scan')}
-                </Button>
-              </div>
-              <Input label={t('catalog.code')} error={errors.sku?.message} {...register('sku')} />
-              <Input label={t('catalog.reference')} error={errors.reference?.message} {...register('reference')} />
-              <Input label={t('catalog.barcode')} {...register('barcode')} />
-              <Input label={t('catalog.imei')} hint={t('catalog.imeiHint')} {...register('imei')} />
-              <Input label={t('crud.brand')} {...register('brand')} />
-              <Input label={t('catalog.model')} {...register('model')} />
-              <Select label={t('catalog.condition')} {...register('condition')}>
-                <option value="new">{t('catalog.new')}</option>
-                <option value="used">{t('catalog.used')}</option>
-              </Select>
-              <Input label={t('catalog.color')} {...register('color')} />
-              <Input label={t('catalog.capacity')} {...register('capacity')} />
-              <Input label={t('catalog.warranty')} {...register('warranty')} />
-              <Input label={t('catalog.purchaseDate')} type="date" {...register('purchaseDate')} />
-              <Input
-                label={t('crud.minQuantity')}
-                type="number"
-                error={errors.minQuantity?.message}
-                {...register('minQuantity')}
-              />
-            </div>
-          ) : null}
+          <input type="hidden" {...register('sku')} />
+          <input type="hidden" {...register('reference')} />
+          <input type="hidden" {...register('barcode')} />
+          <input type="hidden" {...register('imei')} />
+          <input type="hidden" {...register('brand')} />
+          <input type="hidden" {...register('model')} />
+          <input type="hidden" {...register('condition')} />
+          <input type="hidden" {...register('color')} />
+          <input type="hidden" {...register('capacity')} />
+          <input type="hidden" {...register('warranty')} />
+          <input type="hidden" {...register('purchaseDate')} />
+          <input type="hidden" {...register('minQuantity')} />
         </form>
       </Modal>
 
@@ -635,11 +664,71 @@ export default function ProductsPage() {
             { key: 'reason', label: t('crud.reason'), render: (row) => movementReasonLabel(row.reason, t) },
             { key: 'source', label: t('catalog.source'), render: (row) => movementSourceLabel(row.source, t) },
             { key: 'documentRef', label: t('catalog.documentRef') },
+            { key: 'userName', label: t('catalog.user') },
           ]}
           rows={historyRows}
           emptyTitle={t('catalog.noMovements')}
           emptyDescription={t('catalog.noMovementsHint')}
         />
+      </Modal>
+
+      <Modal
+        open={Boolean(stockProduct)}
+        title={t('catalog.addStockTitle')}
+        onClose={() => setStockProduct(null)}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setStockProduct(null)}>{t('header.cancel')}</Button>
+            <Button
+              disabled={stockSaving}
+              onClick={async () => {
+                const quantity = Math.max(1, Number(stockQty) || 1)
+                setStockSaving(true)
+                try {
+                  await addProductStock({
+                    productId: stockProduct.id,
+                    quantity,
+                    imeis: stockProduct.imeiTracked ? stockImeis.map((item) => item.trim()) : undefined,
+                  })
+                  toast.success(t('catalog.stockAdded'))
+                  setStockProduct(null)
+                  reload()
+                } catch (err) {
+                  toast.error(getApiErrorMessage(err, t('common.error')))
+                } finally {
+                  setStockSaving(false)
+                }
+              }}
+            >
+              {stockSaving ? t('crud.saving') : t('crud.save')}
+            </Button>
+          </>
+        }
+      >
+        <p className="mb-3 text-sm text-muted">{stockProduct?.name}</p>
+        <Input
+          label={t('crud.quantity')}
+          type="number"
+          min="1"
+          value={stockQty}
+          onChange={(event) => {
+            const next = Math.max(1, Number(event.target.value) || 1)
+            setStockQty(next)
+            setStockImeis((current) => Array.from({ length: next }, (_, index) => current[index] || ''))
+          }}
+        />
+        {stockProduct?.imeiTracked ? (
+          <div className="mt-3 grid gap-3">
+            {stockImeis.map((value, index) => (
+              <Input
+                key={`imei-${index}`}
+                label={`${t('catalog.imeiUnit')} ${index + 1}`}
+                value={value}
+                onChange={(event) => setStockImeis((current) => current.map((item, itemIndex) => (itemIndex === index ? event.target.value : item)))}
+              />
+            ))}
+          </div>
+        ) : null}
       </Modal>
     </div>
   )

@@ -55,6 +55,9 @@ router.post(
         const product = await getProductRow(item.productId)
         if (!product) throw notFound(`Produit introuvable: ${item.productId}`)
         if (product.active === false) throw badRequest(`Produit désactivé: ${product.name}`, 'PRODUCT_INACTIVE')
+        if ((product.imeiTracked || product.imei || (product.imeis || []).length) && item.qty > 0) {
+          throw badRequest(`Ajoutez le stock IMEI depuis le produit: ${product.name}`, 'IMEI_STOCK')
+        }
         if (product.imei && product.quantity + item.qty > 1) {
           throw badRequest(`Un produit IMEI ne peut pas dépasser une unité: ${product.name}`, 'IMEI_QUANTITY')
         }

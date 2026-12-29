@@ -12,7 +12,7 @@ import ProductArt from '../../components/ProductArt'
 import BarcodeScanner from '../../components/BarcodeScanner'
 import { createSale } from '../../services/saleService'
 import { createClient, getClients } from '../../services/clientService'
-import { getProductCategories, getProducts, lookupProductCode } from '../../services/productService'
+import { getProducts, lookupProductCode } from '../../services/productService'
 import { categoryLabel } from '../../utils/catalog'
 import { getSettings } from '../../services/settingsService'
 import { formatCurrency } from '../../utils/format'
@@ -49,7 +49,6 @@ export default function PosPage() {
   const owner = isOwner(user)
   const scanRef = useRef(null)
   const [products, setProducts] = useState([])
-  const [categories, setCategories] = useState([])
   const [shelfCategory, setShelfCategory] = useState('')
   const [clients, setClients] = useState([])
   const [shop, setShop] = useState(null)
@@ -68,16 +67,14 @@ export default function PosPage() {
   const [unknownCode, setUnknownCode] = useState('')
 
   const loadCatalog = async () => {
-    const [productList, clientList, settings, categoryList] = await Promise.all([
+    const [productList, clientList, settings] = await Promise.all([
       getProducts(),
       getClients(),
       getSettings(),
-      getProductCategories(),
     ])
     setProducts(productList.filter((product) => product.active !== false))
     setClients(clientList)
     setShop(settings)
-    setCategories(categoryList)
   }
 
   useEffect(() => {
@@ -88,6 +85,10 @@ export default function PosPage() {
     scanRef.current?.focus()
   }, [cart, receiptSale])
 
+  const categories = useMemo(
+    () => [...new Set(products.map((product) => product.category).filter(Boolean))],
+    [products],
+  )
   const subtotal = useMemo(() => roundTnd(cart.reduce((sum, item) => sum + lineTotal(item), 0)), [cart])
   const total = roundTnd(Math.max(0, subtotal - (owner ? Number(discount) || 0 : 0)))
   const received = credit ? Number(amountReceived) || 0 : total

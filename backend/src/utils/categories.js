@@ -4,8 +4,16 @@ import { badRequest } from './http.js'
 
 export const DEFAULT_CATEGORIES = ['smartphone', 'accessory']
 
+const ALIASES = {
+  smartphone: ['smartphones', 'téléphone', 'téléphones', 'telephone', 'telephones', 'هاتف', 'هواتف', 'تليفون', 'تليفونات'],
+  accessory: ['accessories', 'accessoire', 'accessoires', 'إكسسوار', 'إكسسوارات', 'اكسسوار', 'اكسسوارات', 'ملحق', 'ملحقات'],
+}
+
 export function normalizeCategory(name) {
-  return String(name || '').trim().replace(/\s+/g, ' ')
+  const value = String(name || '').trim().replace(/\s+/g, ' ')
+  const key = value.toLowerCase()
+  // « Téléphone » écrit à la main reste la même catégorie que l'ancienne
+  return Object.keys(ALIASES).find((id) => ALIASES[id].includes(key)) || value
 }
 
 export function categoryKey(name) {

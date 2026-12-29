@@ -464,7 +464,8 @@
     "reasonProductUpdate": "تعديل الكمية",
     "reasonOpening": "المخزون الأولي",
     "reasonSaleCancel": "إلغاء البيع",
-    "reasonStockAdd": "إضافة مخزون"
+    "reasonStockAdd": "إضافة مخزون",
+    "categoryPlaceholder": "مثال: كفرات، تروتينات"
   },
   "pos": {
     "scanLabel": "بحث / ماسح USB",

@@ -464,7 +464,8 @@
     "reasonProductUpdate": "Modification de la quantité",
     "reasonOpening": "Stock initial",
     "reasonSaleCancel": "Annulation de vente",
-    "reasonStockAdd": "Ajout de stock"
+    "reasonStockAdd": "Ajout de stock",
+    "categoryPlaceholder": "Ex. : coques, trottinettes"
   },
   "pos": {
     "scanLabel": "Recherche / scanner USB",

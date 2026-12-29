@@ -24,7 +24,6 @@ import {
   activateProduct,
   createProduct,
   deactivateProduct,
-  getProductCategories,
   getProductHistory,
   getProductSuppliers,
   getProducts,
@@ -85,7 +84,6 @@ export default function ProductsPage() {
   const { user } = useAuth()
   const owner = isOwner(user)
   const { data, loading, error, reload } = useAsync(() => getProducts(), [])
-  const categoriesQuery = useAsync(() => getProductCategories(), [])
   const suppliersQuery = useAsync(() => getProductSuppliers(), [])
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
@@ -100,7 +98,7 @@ export default function ProductsPage() {
   const [historyProduct, setHistoryProduct] = useState(null)
   const [historyRows, setHistoryRows] = useState([])
   const [scanOpen, setScanOpen] = useState(false)
-  const [newCategory, setNewCategory] = useState('')
+  const [showDetails, setShowDetails] = useState(false)
   const [supplierId, setSupplierId] = useState('')
   const [newSupplierName, setNewSupplierName] = useState('')
   const [supplierDetailsOpen, setSupplierDetailsOpen] = useState(false)
@@ -112,7 +110,11 @@ export default function ProductsPage() {
   const [stockImeis, setStockImeis] = useState([''])
   const [stockSaving, setStockSaving] = useState(false)
 
-  const categories = categoriesQuery.data || []
+  // les filtres viennent des catégories écrites sur les produits
+  const categories = useMemo(
+    () => [...new Set((data || []).map((row) => row.category).filter(Boolean))],
+    [data],
+  )
   const suppliers = suppliersQuery.data || []
 
   const schema = useMemo(
@@ -124,7 +126,7 @@ export default function ProductsPage() {
           barcode: z.string().optional(),
           imei: z.string().optional(),
           name: z.string().min(1, t('crud.required')),
-          category: z.string().optional(),
+          category: z.string().trim().min(1, t('crud.required')),
           brand: z.string().optional(),
           model: z.string().optional(),
           condition: z.enum(['new', 'used']),
@@ -191,9 +193,9 @@ export default function ProductsPage() {
 
   const openCreate = (preset = {}) => {
     setEditing(null)
-    setNewCategory('')
+    setShowDetails(Boolean(preset.barcode || preset.imei))
     resetSupplierFields()
-    reset({ ...emptyValues, category: categories[0] || '', ...preset })
+    reset({ ...emptyValues, ...preset })
     setOpen(true)
   }
 
@@ -208,7 +210,7 @@ export default function ProductsPage() {
 
   const openEdit = (product) => {
     setEditing(product)
-    setNewCategory('')
+    setShowDetails(false)
     resetSupplierFields(product)
     reset({
       sku: product.sku || '',
@@ -216,7 +218,7 @@ export default function ProductsPage() {
       barcode: product.barcode || '',
       imei: product.imei || '',
       name: product.name,
-      category: product.category,
+      category: categoryLabel(product.category, t),
       brand: product.brand || '',
       model: product.model || '',
       condition: product.condition || 'new',
@@ -274,14 +276,8 @@ export default function ProductsPage() {
 
   const onSubmit = async (values) => {
     try {
-      const categoryName = newCategory.trim() || String(values.category || '').trim()
-      if (!categoryName) {
-        toast.error(t('crud.required'))
-        return
-      }
       const payload = {
         ...values,
-        category: categoryName,
         salePrice: Number(values.salePrice),
         quantity: Number(values.quantity),
         minQuantity: Number(values.minQuantity),
@@ -307,7 +303,6 @@ export default function ProductsPage() {
       }
       setOpen(false)
       reload()
-      categoriesQuery.reload()
       suppliersQuery.reload()
     } catch (err) {
       toast.error(getApiErrorMessage(err, t('common.error')))
@@ -400,7 +395,7 @@ export default function ProductsPage() {
             <History size={16} />
           </Button>
           {owner ? (
-            <Button size="sm" variant="secondary" onClick={() => {
+            <Button size="sm" variant="secondary" className="whitespace-nowrap" onClick={() => {
               setStockProduct(row)
               setStockQty(1)
               setStockImeis([''])
@@ -548,56 +543,13 @@ export default function ProductsPage() {
           </div>
 
           <Input label={t('crud.name')} error={errors.name?.message} {...register('name')} />
-          <Select label={t('crud.category')} error={errors.category?.message} {...register('category')}>
-            <option value="">{t('catalog.chooseCategory')}</option>
-            {categories.map((item) => (
-              <option key={item} value={item}>{categoryLabel(item, t)}</option>
-            ))}
-          </Select>
           <Input
-            label={t('catalog.newCategory')}
-            placeholder={t('catalog.categoryFree')}
-            value={newCategory}
-            onChange={(event) => setNewCategory(event.target.value)}
+            label={t('crud.category')}
+            placeholder={t('catalog.categoryPlaceholder')}
+            autoComplete="off"
+            error={errors.category?.message}
+            {...register('category')}
           />
-          <div className="space-y-2 rounded-2xl bg-white/70 p-3">
-            <p className="text-sm font-medium text-ink">{t('catalog.supplierOptional')}</p>
-            {suppliers.map((supplier) => (
-              <label key={supplier.id} className="flex items-center gap-3 text-sm font-semibold">
-                <input
-                  type="checkbox"
-                  checked={supplierId === supplier.id && !newSupplierName.trim()}
-                  onChange={() => {
-                    setNewSupplierName('')
-                    setSupplierId((current) => (current === supplier.id ? '' : supplier.id))
-                  }}
-                />
-                {supplier.name}
-              </label>
-            ))}
-            <Input
-              label={t('catalog.newSupplierName')}
-              value={newSupplierName}
-              onChange={(event) => {
-                setNewSupplierName(event.target.value)
-                if (event.target.value.trim()) setSupplierId('')
-              }}
-            />
-            <button
-              type="button"
-              className="text-start text-sm font-semibold text-primary"
-              onClick={() => setSupplierDetailsOpen((value) => !value)}
-            >
-              {t('catalog.supplierDetails')}
-            </button>
-            {supplierDetailsOpen ? (
-              <div className="grid gap-3">
-                <Input label={t('crud.phone')} value={newSupplierPhone} onChange={(event) => setNewSupplierPhone(event.target.value)} />
-                <Input label={t('catalog.supplierAddress')} value={newSupplierAddress} onChange={(event) => setNewSupplierAddress(event.target.value)} />
-                <Input label={t('crud.notes')} value={newSupplierNotes} onChange={(event) => setNewSupplierNotes(event.target.value)} />
-              </div>
-            ) : null}
-          </div>
           {owner || !editing ? (
             <Input
               label={t('crud.purchasePrice')}
@@ -622,18 +574,80 @@ export default function ProductsPage() {
             error={errors.quantity?.message}
             {...register('quantity')}
           />
-          <input type="hidden" {...register('sku')} />
-          <input type="hidden" {...register('reference')} />
-          <input type="hidden" {...register('barcode')} />
-          <input type="hidden" {...register('imei')} />
-          <input type="hidden" {...register('brand')} />
-          <input type="hidden" {...register('model')} />
-          <input type="hidden" {...register('condition')} />
-          <input type="hidden" {...register('color')} />
-          <input type="hidden" {...register('capacity')} />
-          <input type="hidden" {...register('warranty')} />
-          <input type="hidden" {...register('purchaseDate')} />
-          <input type="hidden" {...register('minQuantity')} />
+          <fieldset className="grid gap-2 rounded-2xl border border-line p-3">
+            <legend className="px-1 text-sm font-semibold">{t('catalog.supplierOptional')}</legend>
+            {suppliers.length ? (
+              <div className="grid max-h-36 gap-1 overflow-y-auto sm:grid-cols-2">
+                {suppliers.map((supplier) => (
+                  <label key={supplier.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl bg-white/70 px-3 text-sm">
+                    <input
+                      type="checkbox"
+                      className="h-5 w-5"
+                      checked={supplierId === supplier.id && !newSupplierName.trim()}
+                      onChange={() => {
+                        setNewSupplierName('')
+                        setSupplierId((current) => (current === supplier.id ? '' : supplier.id))
+                      }}
+                    />
+                    {supplier.name}
+                  </label>
+                ))}
+              </div>
+            ) : null}
+            <Input
+              label={t('catalog.newSupplierName')}
+              autoComplete="off"
+              value={newSupplierName}
+              onChange={(event) => {
+                setNewSupplierName(event.target.value)
+                if (event.target.value.trim()) setSupplierId('')
+              }}
+            />
+            <button
+              type="button"
+              className="text-start text-sm font-semibold text-primary"
+              onClick={() => setSupplierDetailsOpen((value) => !value)}
+            >
+              {t('catalog.supplierDetails')}
+            </button>
+            {supplierDetailsOpen ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Input label={t('crud.phone')} value={newSupplierPhone} onChange={(event) => setNewSupplierPhone(event.target.value)} />
+                <Input label={t('catalog.supplierAddress')} value={newSupplierAddress} onChange={(event) => setNewSupplierAddress(event.target.value)} />
+                <Input label={t('crud.notes')} value={newSupplierNotes} onChange={(event) => setNewSupplierNotes(event.target.value)} />
+              </div>
+            ) : null}
+          </fieldset>
+
+          <button
+            type="button"
+            className="text-start text-sm font-semibold text-primary"
+            onClick={() => setShowDetails((value) => !value)}
+          >
+            {t('catalog.moreDetails')}
+          </button>
+
+          {showDetails ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Input label={t('catalog.code')} error={errors.sku?.message} {...register('sku')} />
+              <Input label={t('catalog.reference')} error={errors.reference?.message} {...register('reference')} />
+              <Input label={t('catalog.barcode')} {...register('barcode')} />
+              {editing?.imeiTracked ? null : (
+                <Input label={t('catalog.imei')} hint={t('catalog.imeiHint')} {...register('imei')} />
+              )}
+              <Input label={t('crud.brand')} {...register('brand')} />
+              <Input label={t('catalog.model')} {...register('model')} />
+              <Select label={t('catalog.condition')} {...register('condition')}>
+                <option value="new">{t('catalog.new')}</option>
+                <option value="used">{t('catalog.used')}</option>
+              </Select>
+              <Input label={t('catalog.color')} {...register('color')} />
+              <Input label={t('catalog.capacity')} {...register('capacity')} />
+              <Input label={t('catalog.warranty')} {...register('warranty')} />
+              <Input label={t('catalog.purchaseDate')} type="date" {...register('purchaseDate')} />
+              <Input label={t('crud.minQuantity')} type="number" error={errors.minQuantity?.message} {...register('minQuantity')} />
+            </div>
+          ) : null}
         </form>
       </Modal>
 

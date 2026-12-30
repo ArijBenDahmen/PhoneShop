@@ -343,6 +343,9 @@
     "updatePayment": "تحديث الدفع",
     "updateStatus": "تغيير الحالة",
     "needClient": "أضيفوا حريفاً أولاً.",
+    "clientName": "اسم الحريف",
+    "clientPhone": "رقم الهاتف",
+    "phoneInvalid": "أدخلوا رقماً صحيحاً (8 أرقام على الأقل).",
     "needSupplier": "أضيفوا مزوداً أولاً.",
     "needProduct": "أضيفوا منتجاً أولاً."
   },
@@ -532,6 +535,10 @@
     "month": "الشهر",
     "year": "السنة",
     "date": "التاريخ",
+    "today": "اليوم",
+    "thisMonth": "هذا الشهر",
+    "previous": "السابق",
+    "next": "التالي",
     "total": "مجموع المبيعات",
     "profit": "الربح",
     "salesCount": "عدد المبيعات",
@@ -539,6 +546,9 @@
     "products": "المنتجات المباعة",
     "empty": "لا توجد مبيعات في هذه الفترة.",
     "history": "التقرير",
-    "download": "Excel"
+    "download": "Excel",
+    "capital": "رأس المال في المخزون",
+    "capitalHint": "سعر الشراء × الكمية المتوفرة",
+    "capitalMissing": "منتجات بدون سعر شراء: {{total}}"
   }
 }

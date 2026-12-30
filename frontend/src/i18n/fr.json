@@ -343,6 +343,9 @@
     "updatePayment": "Mettre à jour le paiement",
     "updateStatus": "Changer le statut",
     "needClient": "Ajoutez d'abord un client.",
+    "clientName": "Nom du client",
+    "clientPhone": "Numéro de téléphone",
+    "phoneInvalid": "Indiquez un numéro valide (8 chiffres minimum).",
     "needSupplier": "Ajoutez d'abord un fournisseur.",
     "needProduct": "Ajoutez d'abord un produit."
   },
@@ -532,6 +535,10 @@
     "month": "Mois",
     "year": "Année",
     "date": "Date",
+    "today": "Aujourd’hui",
+    "thisMonth": "Ce mois-ci",
+    "previous": "Précédent",
+    "next": "Suivant",
     "total": "Total vendu",
     "profit": "Bénéfice",
     "salesCount": "Nombre de ventes",
@@ -539,6 +546,9 @@
     "products": "Produits vendus",
     "empty": "Aucune vente pour cette période.",
     "history": "Rapport",
-    "download": "Excel"
+    "download": "Excel",
+    "capital": "Capital en stock (ras el mel)",
+    "capitalHint": "Prix d’achat × quantité en stock",
+    "capitalMissing": "Produits sans prix d’achat : {{total}}"
   }
 }

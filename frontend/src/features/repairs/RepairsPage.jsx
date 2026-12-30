@@ -17,13 +17,20 @@ import Skeleton from '../../components/ui/Skeleton'
 import RowActions from '../../components/ui/RowActions'
 import { useAsync } from '../../hooks/useAsync'
 import { createRepair, getRepairs, updateRepair } from '../../services/repairService'
-import { getClients } from '../../services/clientService'
 import { formatCurrency, formatDateTime } from '../../utils/format'
 import { repairAmount } from '../../utils/calculations'
 import { getApiErrorMessage } from '../../utils/apiError'
 import { filterRows } from '../shared/filterRows'
 
 const statuses = ['pending', 'in_progress', 'ready', 'delivered', 'cancelled']
+
+const emptyValues = { clientName: '', clientPhone: '', device: '', issue: '', status: 'pending', estimatedCost: 0 }
+
+function contactChanged(repair, values) {
+  if (!repair) return true
+  return values.clientName.trim() !== (repair.clientName || '').trim()
+    || values.clientPhone.trim() !== (repair.clientPhone || '').trim()
+}
 
 export default function RepairsPage() {
   const { t, i18n } = useTranslation()
@@ -32,51 +39,44 @@ export default function RepairsPage() {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(null)
-  const [clients, setClients] = useState([])
-  const [clientsReady, setClientsReady] = useState(false)
-  const rows = filterRows(data, query, ['reference', 'clientName', 'device', 'issue', 'status'])
+  const rows = filterRows(data, query, ['reference', 'clientName', 'clientPhone', 'device', 'issue', 'status'])
 
   const schema = useMemo(
     () =>
       z.object({
-        clientId: z.string().min(1, t('crud.required')),
+        clientName: z.string().trim().min(1, t('crud.required')),
+        clientPhone: z.string().trim(),
         device: z.string().min(1, t('crud.required')),
         issue: z.string().min(1, t('crud.required')),
         status: z.string().min(1),
         estimatedCost: z.coerce.number().nonnegative(),
+      }).superRefine((values, ctx) => {
+        // une ancienne réparation sans numéro reste modifiable
+        if (contactChanged(editing, values) && values.clientPhone.replace(/\D/g, '').length < 8) {
+          ctx.addIssue({ code: 'custom', path: ['clientPhone'], message: t('crud.phoneInvalid') })
+        }
       }),
-    [t],
+    [editing, t],
   )
 
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { clientId: '', device: '', issue: '', status: 'pending', estimatedCost: 0 },
+    defaultValues: emptyValues,
   })
 
   useEffect(() => {
-    getClients()
-      .then(setClients)
-      .catch((err) => toast.error(getApiErrorMessage(err, t('common.error'))))
-      .finally(() => setClientsReady(true))
-  }, [t])
-
-  useEffect(() => {
-    if (searchParams.get('new') !== '1' || !clientsReady) return
-    if (!clients.length) {
-      toast.error(t('crud.needClient'))
-      setSearchParams({}, { replace: true })
-      return
-    }
+    if (searchParams.get('new') !== '1') return
     setEditing(null)
-    reset({ clientId: clients[0]?.id || '', device: '', issue: '', status: 'pending', estimatedCost: 0 })
+    reset(emptyValues)
     setOpen(true)
     setSearchParams({}, { replace: true })
-  }, [clients, clientsReady, reset, searchParams, setSearchParams, t])
+  }, [reset, searchParams, setSearchParams])
 
   const onSubmit = async (values) => {
     try {
       if (editing) {
-        await updateRepair(editing.id, values)
+        const { clientName, clientPhone, ...rest } = values
+        await updateRepair(editing.id, contactChanged(editing, values) ? { ...rest, clientName, clientPhone } : rest)
         toast.success(t('crud.updated'))
       } else {
         await createRepair(values)
@@ -92,7 +92,16 @@ export default function RepairsPage() {
   const columns = [
     { key: 'reference', label: t('table.reference') },
     { key: 'device', label: t('table.device') },
-    { key: 'clientName', label: t('table.client') },
+    {
+      key: 'clientName',
+      label: t('table.client'),
+      render: (row) => (
+        <span className="inline-flex flex-col">
+          <span>{row.clientName}</span>
+          {row.clientPhone ? <span dir="ltr" className="self-start text-xs text-muted">{row.clientPhone}</span> : null}
+        </span>
+      ),
+    },
     { key: 'issue', label: t('table.issue') },
     {
       key: 'status',
@@ -117,7 +126,8 @@ export default function RepairsPage() {
           onEdit={() => {
             setEditing(row)
             reset({
-              clientId: row.clientId || '',
+              clientName: row.clientName || '',
+              clientPhone: row.clientPhone || '',
               device: row.device,
               issue: row.issue,
               status: row.status,
@@ -138,12 +148,8 @@ export default function RepairsPage() {
         actions={
           <Button
             onClick={() => {
-              if (!clients.length) {
-                toast.error(t('crud.needClient'))
-                return
-              }
               setEditing(null)
-              reset({ clientId: clients[0]?.id || '', device: '', issue: '', status: 'pending', estimatedCost: 0 })
+              reset(emptyValues)
               setOpen(true)
             }}
           >
@@ -178,11 +184,8 @@ export default function RepairsPage() {
         }
       >
         <form className="grid gap-3" onSubmit={handleSubmit(onSubmit)}>
-          <Select label={t('crud.client')} error={errors.clientId?.message} {...register('clientId')}>
-            {clients.map((client) => (
-              <option key={client.id} value={client.id}>{client.name}</option>
-            ))}
-          </Select>
+          <Input label={t('crud.clientName')} autoComplete="off" error={errors.clientName?.message} {...register('clientName')} />
+          <Input label={t('crud.clientPhone')} type="tel" autoComplete="off" error={errors.clientPhone?.message} {...register('clientPhone')} />
           <Input label={t('crud.device')} error={errors.device?.message} {...register('device')} />
           <Input label={t('crud.issue')} error={errors.issue?.message} {...register('issue')} />
           <Select label={t('table.status')} {...register('status')}>

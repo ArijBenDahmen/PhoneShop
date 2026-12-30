@@ -15,7 +15,7 @@ process.env.JWT_SECRET = process.env.JWT_SECRET || 'sale-stock-test-secret'
 
 const { createApp } = await import('../app.js')
 const { connectDb, disconnectDb } = await import('../db/connection.js')
-const { Product, Setting, StockMovement, Store, Supplier, User } = await import('../db/models.js')
+const { Client, Product, Repair, Setting, StockMovement, Store, Supplier, User } = await import('../db/models.js')
 
 const STORE_A = 'st_sale_a'
 const STORE_B = 'st_sale_b'
@@ -31,6 +31,8 @@ async function cleanup() {
     Product.deleteMany(filter),
     StockMovement.deleteMany(filter),
     Supplier.deleteMany(filter),
+    Client.deleteMany(filter),
+    Repair.deleteMany(filter),
     Setting.deleteMany({ $or: [{ storeId: { $in: [STORE_A, STORE_B] } }, { _id: { $in: [STORE_A, STORE_B] } }] }),
     Store.deleteMany({ _id: { $in: [STORE_A, STORE_B] } }),
   ])
@@ -280,4 +282,44 @@ test('un téléphone IMEI demande un IMEI par unité ajoutée', async () => {
   const lookup = await api(owner.body.token, '/api/products/lookup?code=356938035643802')
   assert.equal(lookup.body.found, true)
   assert.equal(lookup.body.matchedImei, '356938035643802')
+})
+
+test('une réparation crée ou retrouve le client par son numéro dans la même boutique', async () => {
+  const staff = (await login('StaffSaleA')).body.token
+  const other = (await login('OwnerSaleB')).body.token
+  const send = (token, method, path, body) => api(token, path, { method, body: JSON.stringify(body) })
+  const repair = { clientName: 'Sami', clientPhone: '22 123 456', device: 'Galaxy A15', issue: 'Écran' }
+
+  const foreign = await send(other, 'POST', '/api/clients', { name: 'Autre boutique', phone: '22123456' })
+  assert.equal(foreign.status, 201)
+
+  const invalid = await send(staff, 'POST', '/api/repairs', { ...repair, clientPhone: '123' })
+  assert.equal(invalid.status, 400)
+  assert.equal(await Client.countDocuments({ storeId: STORE_A }), 0)
+
+  const first = await send(staff, 'POST', '/api/repairs', repair)
+  assert.equal(first.status, 201)
+  assert.ok(first.body.clientId)
+  assert.notEqual(first.body.clientId, foreign.body.id)
+  assert.equal(first.body.clientPhone, '22 123 456')
+
+  const second = await send(staff, 'POST', '/api/repairs', { ...repair, clientPhone: '+216 22123456' })
+  assert.equal(second.status, 201)
+  assert.equal(second.body.clientId, first.body.clientId)
+  assert.equal(await Client.countDocuments({ storeId: STORE_A }), 1)
+
+  const moved = await send(staff, 'PUT', `/api/repairs/${second.body.id}`, { clientName: 'Lina', clientPhone: '98111222' })
+  assert.equal(moved.status, 200)
+  assert.notEqual(moved.body.clientId, first.body.clientId)
+  assert.equal(moved.body.clientName, 'Lina')
+
+  const list = await api(staff, '/api/repairs')
+  assert.equal(list.body.find((row) => row.id === second.body.id).clientPhone, '98111222')
+
+  const legacy = await send(staff, 'POST', '/api/clients', { name: 'Ancien client' })
+  const old = await send(staff, 'POST', '/api/repairs', { clientId: legacy.body.id, device: 'Nokia', issue: 'Batterie' })
+  assert.equal(old.body.clientPhone, '')
+  const completed = await send(staff, 'PUT', `/api/repairs/${old.body.id}`, { clientName: 'Ancien client', clientPhone: '55000111' })
+  assert.equal(completed.body.clientId, legacy.body.id)
+  assert.equal(completed.body.clientPhone, '55000111')
 })

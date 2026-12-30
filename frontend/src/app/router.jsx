@@ -18,7 +18,6 @@ import RepairsPage from '../features/repairs/RepairsPage'
 import ClientsPage from '../features/clients/ClientsPage'
 import ClientDetailPage from '../features/clients/ClientDetailPage'
 import SuppliersPage from '../features/suppliers/SuppliersPage'
-import PurchasesPage from '../features/purchases/PurchasesPage'
 import ExpensesPage from '../features/expenses/ExpensesPage'
 import ReportsPage from '../features/reports/ReportsPage'
 import SettingsPage from '../features/settings/SettingsPage'
@@ -54,7 +53,6 @@ export default function AppRouter() {
             <Route path="/clients/:id" element={<ClientDetailPage />} />
             <Route element={<OwnerRoute />}>
               <Route path="/suppliers" element={<SuppliersPage />} />
-              <Route path="/purchases" element={<PurchasesPage />} />
               <Route path="/expenses" element={<ExpensesPage />} />
               <Route path="/reports" element={<ReportsPage />} />
             </Route>

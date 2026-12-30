@@ -12,6 +12,7 @@ import Input from '../../components/ui/Input'
 import Select from '../../components/ui/Select'
 import Modal from '../../components/ui/Modal'
 import ProductArt from '../../components/ProductArt'
+import CapitalCard from '../../components/CapitalCard'
 import BarcodeScanner from '../../components/BarcodeScanner'
 import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import DataTable from '../../components/ui/DataTable'
@@ -503,6 +504,7 @@ export default function ProductsPage() {
             onSort={onSort}
           />
           <Pagination page={currentPage} pageCount={pageCount} onPageChange={setPage} />
+          {owner ? <CapitalCard products={data} /> : null}
         </>
       )}
 

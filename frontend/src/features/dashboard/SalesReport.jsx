@@ -2,11 +2,13 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Download } from 'lucide-react'
 import Button from '../../components/ui/Button'
-import Input from '../../components/ui/Input'
+import PeriodPicker from './PeriodPicker'
 import StatCard from '../../components/ui/StatCard'
 import Skeleton from '../../components/ui/Skeleton'
+import CapitalCard from '../../components/CapitalCard'
 import { useAsync } from '../../hooks/useAsync'
 import { getSalesReport } from '../../services/dashboardService'
+import { getProducts } from '../../services/productService'
 import { formatCurrency, formatNumber, getLocale, toInputDate } from '../../utils/format'
 
 const PERIODS = ['day', 'month', 'year']
@@ -27,6 +29,7 @@ export default function SalesReport() {
   const [date, setDate] = useState(() => toInputDate(new Date()))
   const key = date.slice(0, KEY_LENGTH[period])
   const { data, loading, error, reload } = useAsync(() => getSalesReport({ period, key }), [period, key])
+  const products = useAsync(() => getProducts(), [])
   const money = (value) => formatCurrency(value, i18n.language)
   const number = (value) => formatNumber(value, i18n.language)
   const label = (value) => periodLabel(value, period, i18n.language)
@@ -51,6 +54,7 @@ export default function SalesReport() {
   return (
     <section className="space-y-4">
       <h2 className="font-display text-2xl font-extrabold text-ink">{t('report.title')}</h2>
+      {products.data ? <CapitalCard products={products.data} /> : null}
       <div className="grid grid-cols-3 gap-2">
         {PERIODS.map((item) => (
           <Button key={item} variant={period === item ? 'primary' : 'secondary'} onClick={() => setPeriod(item)}>
@@ -58,14 +62,9 @@ export default function SalesReport() {
           </Button>
         ))}
       </div>
-      {period === 'day' ? (
-        <Input label={t('report.date')} type="date" value={date} onChange={(event) => event.target.value && setDate(event.target.value)} />
-      ) : null}
-      {period === 'month' ? (
-        <Input label={t('report.date')} type="month" value={key} onChange={(event) => event.target.value && select(event.target.value)} />
-      ) : null}
+      {period !== 'year' ? <PeriodPicker key={period} mode={period} value={date} onChange={setDate} /> : null}
 
-      {loading ? (
+      {loading || (!error && data && data.period !== period) ? (
         <Skeleton className="h-40" />
       ) : error || !data?.summary ? (
         <div className="rounded-[28px] bg-surface p-6 text-center">
@@ -74,7 +73,7 @@ export default function SalesReport() {
         </div>
       ) : (
         <>
-          <p className="font-semibold text-ink">{label(data.key)}</p>
+          {period === 'year' ? <p className="font-semibold text-ink">{label(data.key)}</p> : null}
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <div className="col-span-2 sm:col-span-1">
               <StatCard label={t('report.total')} value={money(data.summary.total)} />

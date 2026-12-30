@@ -10,7 +10,7 @@ export default function AppLayout() {
   const { pathname } = useLocation()
 
   return (
-    <div className="flex min-h-screen gap-4 p-3 pb-24 lg:p-4 lg:pb-4">
+    <div className="flex min-h-screen pb-24 lg:pb-0">
       <div className="no-print">
         <Sidebar mobileOpen={mobileOpen} onCloseMobile={() => setMobileOpen(false)} />
       </div>
@@ -18,7 +18,7 @@ export default function AppLayout() {
         <div className="no-print">
           <Header onOpenMobile={() => setMobileOpen(true)} />
         </div>
-        <main key={pathname} className="rise flex-1 px-1 py-5 lg:px-2">
+        <main key={pathname} className="flex-1 px-4 py-4 lg:px-6">
           <Outlet />
         </main>
       </div>

@@ -8,7 +8,7 @@ import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 import Select from '../../components/ui/Select'
 import Modal from '../../components/ui/Modal'
-import ProductArt from '../../components/ProductArt'
+import ProductThumb from '../../components/ProductThumb'
 import BarcodeScanner from '../../components/BarcodeScanner'
 import { createSale } from '../../services/saleService'
 import { createClient, getClients } from '../../services/clientService'
@@ -271,11 +271,19 @@ export default function PosPage() {
   return (
     <div>
       <div className="no-print">
-        <PageHeader title={t('nav.sell')} />
-        <div className="grid gap-4 xl:grid-cols-[1.3fr_0.7fr]">
+        <PageHeader
+          title={t('nav.sell')}
+          actions={
+            <Button onClick={() => setScanOpen(true)}>
+              <ScanLine size={16} />
+              {t('catalog.scan')}
+            </Button>
+          }
+        />
+        <div className="grid gap-6 lg:grid-cols-[1fr_330px]">
           <section className="space-y-4">
-            <form onSubmit={onScanSubmit} className="rounded-3xl bg-surface p-4">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <form onSubmit={onScanSubmit} className="">
+              <div>
                 <div className="min-w-0 flex-1">
                   <Input
                     ref={scanRef}
@@ -286,15 +294,11 @@ export default function PosPage() {
                     autoComplete="off"
                   />
                 </div>
-                <Button type="button" variant="secondary" onClick={() => setScanOpen(true)}>
-                  <ScanLine size={16} />
-                  {t('catalog.scan')}
-                </Button>
               </div>
             </form>
 
             {unknownCode ? (
-              <div className="rounded-3xl bg-surface p-4">
+              <div className="border border-line rounded-3xl bg-surface p-4">
                 <p className="text-sm font-semibold text-ink">{t('pos.unknownCode')}</p>
                 <Button
                   className="mt-3"
@@ -315,32 +319,39 @@ export default function PosPage() {
                   type="button"
                   aria-pressed={shelfCategory === value}
                   onClick={() => setShelfCategory(value)}
-                  className={`rounded-full px-5 py-2.5 text-sm font-semibold transition-all duration-300 ${shelfCategory === value ? 'accent' : 'bg-white/70 hover:bg-primary-soft hover:text-primary'}`}
+                  className={`min-h-11 rounded-lg border px-4 text-sm font-semibold ${shelfCategory === value ? 'accent border-ink' : 'border-line bg-white hover:bg-soft'}`}
                 >
                   {label}
                 </button>
               ))}
             </div>
 
-            <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-4">
+            <ul className="border-t border-line">
               {shelf.map((product) => (
-                <button
-                  key={product.id}
-                  type="button"
-                  onClick={() => addProduct(product)}
-                  className="lift group flex flex-col rounded-3xl bg-surface p-2.5 text-start active:scale-95"
-                >
-                  <span className="flex aspect-[4/3] w-full items-center justify-center rounded-2xl bg-gradient-to-b from-white to-primary-soft">
-                    <ProductArt product={product} className="h-4/5 w-4/5 object-cover drop-shadow-lg" />
-                  </span>
-                  <span className="mt-2 line-clamp-2 px-1 text-sm font-bold text-ink">{product.name}</span>
-                  <span className="mt-auto px-1 pt-2 text-sm font-extrabold">{formatCurrency(product.salePrice, i18n.language)}</span>
-                </button>
+                <li key={product.id}>
+                  <button
+                    type="button"
+                    onClick={() => addProduct(product)}
+                    className="flex w-full items-center gap-3 border-b border-line py-3 text-start hover:bg-side active:bg-soft"
+                  >
+                    <ProductThumb product={product} />
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-2 text-sm font-bold text-ink">{product.name}</span>
+                      <span className={`block text-xs ${product.quantity > 0 ? 'text-muted' : 'text-danger'}`}>
+                        {t('crud.quantity')} : {product.quantity}
+                      </span>
+                    </span>
+                    <span className="text-sm font-bold text-ink">{formatCurrency(product.salePrice, i18n.language)}</span>
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line">
+                      <Plus size={18} />
+                    </span>
+                  </button>
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
 
-          <aside className="space-y-4 self-start rounded-3xl bg-surface p-5 xl:sticky xl:top-24">
+          <aside className="space-y-4 self-start border-line lg:sticky lg:top-24 lg:border-s lg:ps-5">
             {!cart.length ? (
               <p className="flex items-center justify-center gap-2 p-6 text-sm text-muted">
                 <ScanLine size={16} />
@@ -349,7 +360,7 @@ export default function PosPage() {
             ) : (
               <div className="space-y-3">
                 {cart.map((item) => (
-                  <article key={item.productId} className="rounded-2xl bg-white/70 p-3">
+                  <article key={item.productId} className="rounded-2xl bg-soft p-3">
                     <div className="flex items-start justify-between gap-2">
                       <p className="font-semibold">{item.name}</p>
                       <Button size="sm" variant="ghost" onClick={() => setCart((current) => current.filter((row) => row.productId !== item.productId))}>
@@ -398,7 +409,7 @@ export default function PosPage() {
                   <option value="transfer">{t('pos.method.transfer')}</option>
                   <option value="other">{t('pos.method.other')}</option>
                 </Select>
-                <label className="flex items-center gap-3 rounded-2xl bg-white/70 px-4 py-3 text-sm font-semibold">
+                <label className="flex items-center gap-3 rounded-2xl bg-soft px-4 py-3 text-sm font-semibold">
                   <input
                     type="checkbox"
                     checked={credit}

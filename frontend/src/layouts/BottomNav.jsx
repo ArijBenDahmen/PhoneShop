@@ -8,7 +8,7 @@ export default function BottomNav() {
   const { pathname } = useLocation()
 
   return (
-    <nav className="fixed inset-x-3 bottom-3 z-30 grid grid-cols-5 rounded-[28px] bg-surface p-2 text-ink lg:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface p-1.5 text-ink lg:hidden">
       {mainNavItems.map((item) => {
         const Icon = item.icon
         return (
@@ -18,8 +18,8 @@ export default function BottomNav() {
             end={item.end}
             className={({ isActive }) =>
               cn(
-                'flex flex-col items-center gap-1 rounded-2xl px-1 py-2 text-[11px] font-semibold transition-all active:scale-95',
-                isActive || (item.to === '/more' && isMorePath(pathname)) ? 'accent' : 'text-muted',
+                'flex flex-col items-center gap-1 rounded-lg px-1 py-2 text-[11px] font-semibold',
+                isActive || (item.to === '/more' && isMorePath(pathname)) ? 'bg-primary-soft text-ink' : 'text-muted',
               )
             }
           >

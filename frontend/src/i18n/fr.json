@@ -24,7 +24,8 @@
     "collapse": "Réduire le menu",
     "expand": "Agrandir le menu",
     "openMenu": "Ouvrir le menu",
-    "closeMenu": "Fermer le menu"
+    "closeMenu": "Fermer le menu",
+    "shop": "Boutique"
   },
   "header": {
     "searchPlaceholder": "Rechercher un produit, client, vente…",
@@ -468,7 +469,8 @@
     "reasonOpening": "Stock initial",
     "reasonSaleCancel": "Annulation de vente",
     "reasonStockAdd": "Ajout de stock",
-    "categoryPlaceholder": "Ex. : coques, trottinettes"
+    "categoryPlaceholder": "Ex. : coques, trottinettes",
+    "myStock": "Mon stock"
   },
   "pos": {
     "scanLabel": "Recherche / scanner USB",
@@ -550,5 +552,16 @@
     "capital": "Capital en stock (ras el mel)",
     "capitalHint": "Prix d’achat × quantité en stock",
     "capitalMissing": "Produits sans prix d’achat : {{total}}"
+  },
+  "home": {
+    "today": "Aujourd’hui",
+    "sold": "Vendu",
+    "profit": "Bénéfice",
+    "count": "Ventes",
+    "credit": "Crédits à encaisser",
+    "lastSales": "Dernières ventes",
+    "ready": "Réparations prêtes",
+    "walkIn": "Client de passage",
+    "noReady": "Aucune réparation prête"
   }
 }

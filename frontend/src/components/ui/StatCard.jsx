@@ -11,7 +11,7 @@ const iconTones = {
 
 export default function StatCard({ label, value, icon: Icon, tone = 'primary', hint }) {
   return (
-    <article className="lift rounded-3xl bg-surface p-5">
+    <article className="rounded-lg border border-line bg-surface p-4">
       <div className="flex flex-col-reverse gap-3">
         <div className="min-w-0">
           <p className="text-sm text-muted">{label}</p>

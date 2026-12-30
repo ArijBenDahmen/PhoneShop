@@ -126,7 +126,7 @@ export default function PeriodPicker({ mode, value, onChange }) {
           ref={panelRef}
           role="dialog"
           aria-label={t('report.date')}
-          className="rise absolute start-0 top-full z-20 mt-1.5 w-64 scroll-mb-28 overflow-hidden rounded-2xl border border-white bg-[#fffdfb] shadow-[0_16px_40px_rgb(82_45_60/0.22)]"
+          className="rise absolute start-0 top-full z-20 mt-1.5 w-64 scroll-mb-28 overflow-hidden rounded-2xl border border-white bg-[#fffdfb]"
         >
           <div className="flex items-center justify-between gap-1 bg-[linear-gradient(120deg,#2b1f33,#6d2f43_55%,#b8461f)] px-2.5 py-2 text-white">
             <button type="button" aria-label={t('report.previous')} onClick={() => move(-1)} className={headerArrowClass}>

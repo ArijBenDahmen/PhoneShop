@@ -22,8 +22,8 @@ export default function AuthLayout() {
           <p className="mt-5 max-w-md text-lg leading-8 text-white/85">{t('app.tagline')}</p>
         </div>
         <div className="space-y-3">
-          <ProductArt product={{ category: 'smartphone' }} className="float mx-auto mb-6 h-56 w-56 drop-shadow-2xl" />
-          <div className="max-w-md rounded-[28px] border border-white/10 bg-white/5 p-5 text-sm leading-6 text-white/80">
+          <ProductArt product={{ category: 'smartphone' }} className="float mx-auto mb-6 h-56 w-56" />
+          <div className="max-w-md rounded-lg border border-white/10 bg-white/5 p-5 text-sm leading-6 text-white/80">
             {t('auth.multiHint')}
           </div>
         </div>

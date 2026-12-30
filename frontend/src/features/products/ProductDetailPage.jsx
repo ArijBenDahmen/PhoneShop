@@ -34,7 +34,7 @@ export default function ProductDetailPage() {
   if (loading) return <Skeleton className="h-64 w-full" />
   if (error || !data?.product) {
     return (
-      <div className="rounded-[28px] border border-white/70 bg-surface p-6 text-center">
+      <div className="rounded-lg border border-line bg-surface p-6 text-center">
         <p className="text-sm text-muted">{t('common.error')}</p>
         <Button className="mt-3" onClick={reload}>
           {t('common.retry')}
@@ -67,7 +67,7 @@ export default function ProductDetailPage() {
         />
       </div>
 
-      <section className="rounded-[28px] border border-white/70 bg-surface p-5">
+      <section className="rounded-lg border border-line bg-surface p-5">
         <div className="mb-4 flex items-start gap-4">
           <ProductArt product={product} className="h-24 w-24 shrink-0 rounded-2xl bg-primary-soft object-cover p-1" />
           <div className="flex flex-wrap gap-2">

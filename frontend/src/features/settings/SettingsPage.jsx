@@ -87,12 +87,12 @@ export default function SettingsPage() {
       {loading ? (
         <Skeleton className="h-64 w-full" />
       ) : error ? (
-        <div className="rounded-[28px] border border-line bg-surface p-6 text-center">
+        <div className="rounded-lg border border-line bg-surface p-6 text-center">
           <p className="text-sm text-muted">{t('common.error')}</p>
           <Button className="mt-3" onClick={reload}>{t('common.retry')}</Button>
         </div>
       ) : (
-        <form className="max-w-xl space-y-3 rounded-[28px] border border-white/70 bg-surface p-5" onSubmit={handleSubmit(onSubmit)}>
+        <form className="max-w-xl space-y-3 rounded-lg border border-line bg-surface p-5" onSubmit={handleSubmit(onSubmit)}>
           {!owner ? <p className="text-sm text-muted">{t('auth.settingsReadOnly')}</p> : null}
           <Input label={t('crud.shopName')} disabled={!owner} {...register('shopName')} />
           <Input label={t('crud.city')} disabled={!owner} {...register('city')} />
@@ -111,14 +111,14 @@ export default function SettingsPage() {
       )}
 
       {owner ? (
-        <section className="max-w-xl space-y-4 rounded-[28px] border border-white/70 bg-surface p-5">
+        <section className="max-w-xl space-y-4 rounded-lg border border-line bg-surface p-5">
           <div>
             <h2 className="font-display text-xl font-bold">{t('auth.teamTitle')}</h2>
             <p className="mt-1 text-sm text-muted">{t('auth.teamOwnerHint')}</p>
           </div>
           <ul className="space-y-2">
             {(usersQuery.data || []).map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white/70 px-3 py-2 text-sm">
+              <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-soft px-3 py-2 text-sm">
                 <div>
                   <p>{item.name}</p>
                   <p className="text-muted">{t(`auth.role.${item.role === 'staff' ? 'staff' : 'owner'}`)}</p>

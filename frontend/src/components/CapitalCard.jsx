@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next'
-import { Wallet } from 'lucide-react'
 import StatCard from './ui/StatCard'
 import { stockCapital } from '../utils/capital'
 import { formatCurrency } from '../utils/format'
@@ -10,7 +9,6 @@ export default function CapitalCard({ products }) {
 
   return (
     <StatCard
-      icon={Wallet}
       label={t('report.capital')}
       value={formatCurrency(total, i18n.language)}
       hint={missing ? t('report.capitalMissing', { total: missing }) : t('report.capitalHint')}

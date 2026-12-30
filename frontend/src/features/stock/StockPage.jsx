@@ -159,7 +159,7 @@ export default function StockPage() {
         {stock.loading ? (
           <Skeleton className="h-64 w-full" />
         ) : stock.error ? (
-          <div className="rounded-[28px] border border-white/70 bg-surface p-6 text-center">
+          <div className="rounded-lg border border-line bg-surface p-6 text-center">
             <p className="text-sm text-muted">{t('common.error')}</p>
             <Button className="mt-3" onClick={stock.reload}>
               {t('common.retry')}

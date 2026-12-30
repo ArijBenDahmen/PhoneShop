@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Download } from 'lucide-react'
 import Button from '../../components/ui/Button'
 import PeriodPicker from './PeriodPicker'
-import StatCard from '../../components/ui/StatCard'
+import StatStrip from '../../components/ui/StatStrip'
 import Skeleton from '../../components/ui/Skeleton'
 import CapitalCard from '../../components/CapitalCard'
 import { useAsync } from '../../hooks/useAsync'
@@ -53,7 +53,7 @@ export default function SalesReport() {
 
   return (
     <section className="space-y-4">
-      <h2 className="font-display text-2xl font-extrabold text-ink">{t('report.title')}</h2>
+      <h2 className="pt-2 text-lg font-bold text-ink">{t('report.title')}</h2>
       {products.data ? <CapitalCard products={products.data} /> : null}
       <div className="grid grid-cols-3 gap-2">
         {PERIODS.map((item) => (
@@ -67,25 +67,23 @@ export default function SalesReport() {
       {loading || (!error && data && data.period !== period) ? (
         <Skeleton className="h-40" />
       ) : error || !data?.summary ? (
-        <div className="rounded-[28px] bg-surface p-6 text-center">
+        <div className="rounded-lg bg-surface p-6 text-center">
           <p className="text-sm text-muted">{t('common.error')}</p>
           <Button className="mt-3" onClick={reload}>{t('common.retry')}</Button>
         </div>
       ) : (
         <>
           {period === 'year' ? <p className="font-semibold text-ink">{label(data.key)}</p> : null}
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            <div className="col-span-2 sm:col-span-1">
-              <StatCard label={t('report.total')} value={money(data.summary.total)} />
-            </div>
-            <div className="col-span-2 sm:col-span-1">
-              <StatCard label={t('report.profit')} value={money(data.summary.profit)} />
-            </div>
-            <StatCard label={t('report.salesCount')} value={number(data.summary.sales)} />
-            <StatCard label={t('report.units')} value={number(data.summary.units)} />
-          </div>
+          <StatStrip
+            items={[
+              { label: t('report.total'), value: money(data.summary.total) },
+              { label: t('report.profit'), value: money(data.summary.profit) },
+              { label: t('report.salesCount'), value: number(data.summary.sales) },
+              { label: t('report.units'), value: number(data.summary.units) },
+            ]}
+          />
 
-          <div className="rounded-3xl bg-surface p-4">
+          <div className="border border-line rounded-3xl bg-surface p-4">
             <h3 className="mb-2 font-bold text-ink">{t('report.products')}</h3>
             {data.products.length ? (
               <ul className="divide-y divide-line">
@@ -103,7 +101,7 @@ export default function SalesReport() {
           </div>
 
           {data.rows.length ? (
-            <div className="rounded-3xl bg-surface p-4">
+            <div className="border border-line rounded-3xl bg-surface p-4">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <h3 className="font-bold text-ink">{t('report.history')}</h3>
                 <Button size="sm" variant="secondary" onClick={download}>
@@ -117,7 +115,7 @@ export default function SalesReport() {
                     key={row.key}
                     type="button"
                     onClick={() => select(row.key)}
-                    className={`block w-full rounded-2xl px-3 py-2 text-start ${row.key === data.key ? 'bg-primary-soft' : 'bg-white/70'}`}
+                    className={`block w-full rounded-2xl px-3 py-2 text-start ${row.key === data.key ? 'bg-primary-soft' : 'bg-soft'}`}
                   >
                     <span className="flex flex-wrap justify-between gap-x-3 text-sm">
                       <span className="font-semibold">{label(row.key)}</span>

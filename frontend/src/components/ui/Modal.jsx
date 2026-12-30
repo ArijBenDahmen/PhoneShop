@@ -33,7 +33,7 @@ export default function Modal({ open, title, onClose, children, footer, wide = f
       <div
         role="dialog"
         aria-modal="true"
-        className={`relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-[28px] bg-surface p-5 shadow-xl ${wide ? 'max-w-2xl' : 'max-w-lg'}`}
+        className={`relative z-10 max-h-[90vh] w-full overflow-y-auto border border-line rounded-lg bg-surface p-5 shadow-xl ${wide ? 'max-w-2xl' : 'max-w-lg'}`}
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <h2 className="font-display text-xl font-bold text-ink">{title}</h2>

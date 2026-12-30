@@ -17,9 +17,9 @@ export default function DataTable({
 
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-[28px] border border-white/70 bg-surface/90 shadow-[0_16px_40px_rgba(28,20,16,0.05)] md:block">
+      <div className="hidden overflow-x-auto rounded-lg border border-line bg-surface md:block">
         <table className="w-full text-sm">
-          <thead className="bg-white/50 text-muted">
+          <thead className="bg-side text-muted">
             <tr>
               {columns.map((column) => (
                 <th key={column.key} className="px-4 py-3 text-start font-medium">
@@ -51,7 +51,7 @@ export default function DataTable({
 
       <div className="space-y-3 md:hidden">
         {rows.map((row) => (
-          <article key={row[rowKey]} className="rounded-[24px] border border-white/70 bg-surface p-4 shadow-sm">
+          <article key={row[rowKey]} className="rounded-lg border border-line bg-surface p-4 shadow-sm">
             <dl className="space-y-2">
               {columns.map((column) => (
                 <div key={column.key} className="flex items-start justify-between gap-3">

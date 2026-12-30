@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Camera, Eye, History, Package, Plus, ScanLine } from 'lucide-react'
+import { Camera, Eye, History, Package, Pencil, Plus, Power, ScanLine } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -11,15 +11,16 @@ import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 import Select from '../../components/ui/Select'
 import Modal from '../../components/ui/Modal'
-import ProductArt from '../../components/ProductArt'
-import CapitalCard from '../../components/CapitalCard'
+import ProductThumb from '../../components/ProductThumb'
+import StatStrip from '../../components/ui/StatStrip'
+import EmptyState from '../../components/ui/EmptyState'
+import { stockCapital } from '../../utils/capital'
 import BarcodeScanner from '../../components/BarcodeScanner'
 import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import DataTable from '../../components/ui/DataTable'
 import Badge, { statusTone } from '../../components/ui/Badge'
 import Skeleton from '../../components/ui/Skeleton'
 import Pagination from '../../components/ui/Pagination'
-import RowActions from '../../components/ui/RowActions'
 import { useAsync } from '../../hooks/useAsync'
 import {
   activateProduct,
@@ -90,8 +91,7 @@ export default function ProductsPage() {
   const [category, setCategory] = useState('')
   const [condition, setCondition] = useState('')
   const [stockFilter, setStockFilter] = useState('')
-  const [sortKey, setSortKey] = useState('name')
-  const [sortDir, setSortDir] = useState('asc')
+  const [sort, setSort] = useState('name')
   const [page, setPage] = useState(1)
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(null)
@@ -177,20 +177,13 @@ export default function ProductsPage() {
     if (condition) rows = rows.filter((row) => row.condition === condition)
     if (stockFilter === 'low') rows = rows.filter((row) => row.stockStatus === 'low')
     if (stockFilter === 'out') rows = rows.filter((row) => row.stockStatus === 'out')
-    return [...rows].sort((a, b) => compareValues(a[sortKey], b[sortKey], sortDir))
-  }, [data, query, category, condition, stockFilter, sortKey, sortDir])
+    const [sortKey, sortDir] = sort.split(':')
+    return [...rows].sort((a, b) => compareValues(a[sortKey], b[sortKey], sortDir || 'asc'))
+  }, [data, query, category, condition, stockFilter, sort])
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const currentPage = Math.min(page, pageCount)
   const rows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
-
-  const onSort = (key) => {
-    if (sortKey === key) setSortDir((value) => (value === 'asc' ? 'desc' : 'asc'))
-    else {
-      setSortKey(key)
-      setSortDir('asc')
-    }
-  }
 
   const openCreate = (preset = {}) => {
     setEditing(null)
@@ -326,100 +319,26 @@ export default function ProductsPage() {
     }
   }
 
-  const columns = [
-    { key: 'sku', label: t('catalog.code'), sortable: true },
-    {
-      key: 'name',
-      label: t('crud.name'),
-      sortable: true,
-      render: (row) => (
-        <span className="inline-flex items-center gap-3">
-          <ProductArt product={row} className="h-11 w-11 shrink-0 rounded-xl bg-primary-soft object-cover p-1" />
-          <span className="font-semibold">{row.name}</span>
-        </span>
-      ),
-    },
-    {
-      key: 'category',
-      label: t('crud.category'),
-      sortable: true,
-      render: (row) => categoryLabel(row.category, t),
-    },
-    {
-      key: 'brand',
-      label: t('catalog.brandModel'),
-      sortable: true,
-      render: (row) => [row.brand, row.model].filter(Boolean).join(' / ') || '—',
-    },
-    ...(owner
-      ? [{
-          key: 'purchasePrice',
-          label: t('crud.purchasePrice'),
-          sortable: true,
-          render: (row) => (
-            row.purchasePricePending
-              ? <span className="text-warning">{t('catalog.purchasePricePending')}</span>
-              : formatCurrency(row.purchasePrice, i18n.language)
-          ),
-        }]
-      : []),
-    {
-      key: 'salePrice',
-      label: t('crud.salePrice'),
-      sortable: true,
-      render: (row) => formatCurrency(row.salePrice, i18n.language),
-    },
-    { key: 'quantity', label: t('crud.quantity'), sortable: true },
-    { key: 'minQuantity', label: t('crud.minQuantity'), sortable: true },
-    {
-      key: 'stockStatus',
-      label: t('table.status'),
-      sortable: true,
-      render: (row) => (
-        <div className="flex flex-wrap gap-1">
-          <Badge tone={statusTone[row.stockStatus]}>{t(`status.${stockStatusKey(row.stockStatus)}`)}</Badge>
-          {!row.active ? <Badge tone="inactive">{t('status.inactive')}</Badge> : null}
-        </div>
-      ),
-    },
-    {
-      key: 'actions',
-      label: t('crud.actions'),
-      render: (row) => (
-        <div className="flex justify-end gap-1">
-          <Link to={`/products/${row.id}`}>
-            <Button variant="ghost" size="icon" aria-label={t('catalog.view')}>
-              <Eye size={16} />
-            </Button>
-          </Link>
-          <Button variant="ghost" size="icon" onClick={() => openHistory(row)} aria-label={t('catalog.history')}>
-            <History size={16} />
-          </Button>
-          {owner ? (
-            <Button size="sm" variant="secondary" className="whitespace-nowrap" onClick={() => {
-              setStockProduct(row)
-              setStockQty(1)
-              setStockImeis([''])
-            }}>
-              {t('catalog.addStock')}
-            </Button>
-          ) : null}
-          {owner ? <RowActions onEdit={() => openEdit(row)} /> : null}
-          {owner ? (
-            <Button size="sm" variant="secondary" onClick={() => setStatusTarget(row)}>
-              {row.active ? t('catalog.deactivate') : t('catalog.activate')}
-            </Button>
-          ) : null}
-        </div>
-      ),
-    },
+  const list = data || []
+  const money = (value) => formatCurrency(value, i18n.language)
+  const capital = stockCapital(list)
+  const stats = [
+    { label: t('pages.products.title'), value: list.length },
+    ...(owner ? [{ label: t('report.capital'), value: money(capital.total) }] : []),
+    { label: t('status.low'), value: list.filter((row) => row.stockStatus === 'low').length },
+    { label: t('status.out'), value: list.filter((row) => row.stockStatus === 'out').length },
   ]
+  const cell = (label, value, className = 'sm:w-28') => (
+    <div className={`border-s border-line ps-3 ${className}`}>
+      <p className="text-[11px] text-muted">{label}</p>
+      <div className="mt-0.5 text-sm font-semibold text-ink">{value}</div>
+    </div>
+  )
 
   return (
     <div>
       <PageHeader
         title={t('pages.products.title')}
-        subtitle={t('pages.products.subtitle')}
         actions={
           <>
             <Button
@@ -437,7 +356,10 @@ export default function ProductsPage() {
         }
       />
 
-      <div className="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      {data ? <StatStrip title={t('catalog.myStock')} items={stats} /> : null}
+      {owner && capital.missing ? <p className="pt-2 text-xs text-warning">{t('report.capitalMissing', { total: capital.missing })}</p> : null}
+
+      <div className="grid grid-cols-2 gap-2 py-3 xl:grid-cols-5">
         <Input
           value={query}
           onChange={(event) => {
@@ -480,12 +402,24 @@ export default function ProductsPage() {
           <option value="low">{t('status.low')}</option>
           <option value="out">{t('status.out')}</option>
         </Select>
+        <Select
+          value={sort}
+          aria-label={t('crud.name')}
+          onChange={(event) => {
+            setSort(event.target.value)
+            setPage(1)
+          }}
+        >
+          <option value="name">{t('crud.name')} ↑</option>
+          <option value="salePrice:desc">{t('crud.salePrice')} ↓</option>
+          <option value="quantity">{t('crud.quantity')} ↑</option>
+        </Select>
       </div>
 
       {loading ? (
         <Skeleton className="h-64 w-full" />
       ) : error ? (
-        <div className="rounded-[28px] border border-white/70 bg-surface p-6 text-center">
+        <div className="rounded-lg border border-line bg-surface p-6 text-center">
           <p className="text-sm text-muted">{t('common.error')}</p>
           <Button className="mt-3" onClick={reload}>
             {t('common.retry')}
@@ -493,18 +427,62 @@ export default function ProductsPage() {
         </div>
       ) : (
         <>
-          <DataTable
-            columns={columns}
-            rows={rows}
-            emptyIcon={Package}
-            emptyTitle={t('pages.products.emptyTitle')}
-            emptyDescription={t('pages.products.emptyDescription')}
-            sortKey={sortKey}
-            sortDir={sortDir}
-            onSort={onSort}
-          />
+          {!rows.length ? (
+            <EmptyState icon={Package} title={t('pages.products.emptyTitle')} description={t('pages.products.emptyDescription')} />
+          ) : (
+            <ul className="border-t border-line">
+              {rows.map((row) => (
+                <li key={row.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line py-3 xl:flex-nowrap">
+                  <ProductThumb product={row} />
+                  <Link to={`/products/${row.id}`} className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold text-ink">{row.name}</p>
+                    <p className="truncate text-xs text-muted">
+                      {[categoryLabel(row.category, t), [row.brand, row.model].filter(Boolean).join(' '), row.sku].filter(Boolean).join(' · ')}
+                    </p>
+                    {!row.active ? <Badge tone="inactive">{t('status.inactive')}</Badge> : null}
+                  </Link>
+                  <div className="flex w-full flex-wrap items-center gap-y-2 sm:w-auto sm:gap-x-3">
+                    {owner
+                      ? cell(t('crud.purchasePrice'), row.purchasePricePending
+                        ? <span className="text-warning">{t('catalog.purchasePricePending')}</span>
+                        : money(row.purchasePrice), 'max-sm:border-s-0 max-sm:ps-0 max-sm:pe-3 sm:w-28')
+                      : null}
+                    {cell(t('crud.salePrice'), money(row.salePrice), 'max-sm:me-3 sm:w-28')}
+                    {cell(t('crud.quantity'), row.quantity, 'max-sm:me-3 sm:w-16')}
+                    {cell(t('table.status'), <Badge tone={statusTone[row.stockStatus]}>{t(`status.${stockStatusKey(row.stockStatus)}`)}</Badge>, 'sm:w-24')}
+                  </div>
+                  <div className="ms-auto flex items-center gap-1">
+                    {owner ? (
+                      <Button size="sm" variant="secondary" className="whitespace-nowrap" onClick={() => {
+                        setStockProduct(row)
+                        setStockQty(1)
+                        setStockImeis([''])
+                      }}>
+                        {t('catalog.addStock')}
+                      </Button>
+                    ) : null}
+                    {owner ? (
+                      <Button variant="ghost" size="icon" onClick={() => openEdit(row)} aria-label={t('crud.edit')} title={t('crud.edit')}>
+                        <Pencil size={16} />
+                      </Button>
+                    ) : null}
+                    <Button variant="ghost" size="icon" onClick={() => navigate(`/products/${row.id}`)} aria-label={t('catalog.view')} title={t('catalog.view')}>
+                      <Eye size={16} />
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={() => openHistory(row)} aria-label={t('catalog.history')} title={t('catalog.history')}>
+                      <History size={16} />
+                    </Button>
+                    {owner ? (
+                      <Button variant="ghost" size="icon" onClick={() => setStatusTarget(row)} aria-label={row.active ? t('catalog.deactivate') : t('catalog.activate')} title={row.active ? t('catalog.deactivate') : t('catalog.activate')}>
+                        <Power size={16} />
+                      </Button>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
           <Pagination page={currentPage} pageCount={pageCount} onPageChange={setPage} />
-          {owner ? <CapitalCard products={data} /> : null}
         </>
       )}
 
@@ -581,7 +559,7 @@ export default function ProductsPage() {
             {suppliers.length ? (
               <div className="grid max-h-36 gap-1 overflow-y-auto sm:grid-cols-2">
                 {suppliers.map((supplier) => (
-                  <label key={supplier.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl bg-white/70 px-3 text-sm">
+                  <label key={supplier.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl bg-soft px-3 text-sm">
                     <input
                       type="checkbox"
                       className="h-5 w-5"

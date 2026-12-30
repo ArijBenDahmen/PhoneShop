@@ -78,8 +78,8 @@ export default function Header({ onOpenMobile }) {
   }
 
   return (
-    <header className="sticky top-3 z-20 rounded-[28px] border border-white/70 bg-surface/85 shadow-[0_12px_30px_rgba(28,20,16,0.06)] backdrop-blur">
-      <div className="flex h-16 items-center gap-3 px-4 lg:px-5">
+    <header className="sticky top-0 z-20 border-b border-line bg-surface">
+      <div className="flex min-h-16 flex-wrap items-center gap-3 px-4 py-2.5 lg:px-6">
         <button
           type="button"
           className="rounded-2xl p-2 text-ink hover:bg-white lg:hidden"
@@ -89,13 +89,13 @@ export default function Header({ onOpenMobile }) {
           <Menu size={20} />
         </button>
 
-        <div className="hidden min-w-0 flex-1 sm:block">
-          <p className="truncate text-xs text-muted">{user?.storeName}</p>
-          <h1 className="font-display truncate text-base font-bold text-ink sm:text-lg">{t(titleKey)}</h1>
+        <div className="min-w-0 max-lg:flex-1">
+          <div id="page-title" className="peer" />
+          <h1 className="truncate text-xl font-bold text-ink peer-[:not(:empty)]:hidden">{t(titleKey)}</h1>
         </div>
-        <div className="flex-1 sm:hidden" />
+        <div className="hidden flex-1 max-xl:lg:block" />
 
-        <div className="relative hidden md:block" ref={searchRef}>
+        <div className="relative hidden md:block lg:min-w-48 lg:max-w-md lg:flex-1" ref={searchRef}>
           <Search size={16} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted" />
           <input
             value={query}
@@ -105,7 +105,7 @@ export default function Header({ onOpenMobile }) {
             }}
             onFocus={() => setSearchOpen(true)}
             placeholder={t('header.searchPlaceholder')}
-            className="h-11 w-64 rounded-2xl border border-line bg-white/80 ps-9 pe-3 text-sm outline-none focus:border-primary lg:w-80"
+            className="h-11 w-56 rounded-lg border border-line bg-white ps-9 pe-3 text-sm outline-none focus:border-primary lg:w-full"
           />
           {searchOpen ? (
             <div className="absolute end-0 mt-2 w-80 rounded-xl border border-line bg-white p-2 shadow-lg">
@@ -135,6 +135,8 @@ export default function Header({ onOpenMobile }) {
           ) : null}
         </div>
 
+        <div id="page-actions" className="flex flex-wrap gap-2 empty:hidden max-xl:order-last max-xl:w-full" />
+
         <label className="hidden items-center gap-2 sm:flex">
           <span className="sr-only">{t('header.language')}</span>
           <select
@@ -152,7 +154,7 @@ export default function Header({ onOpenMobile }) {
           className="rounded-2xl border border-line px-3 py-2 text-xs sm:hidden"
           onClick={() => i18n.changeLanguage(i18n.language === 'ar' ? 'fr' : 'ar')}
         >
-          {languageLabel}
+          {languageLabel === t('header.arabic') ? 'FR' : 'ع'}
         </button>
 
         <div className="relative" ref={notifRef}>
@@ -213,11 +215,11 @@ export default function Header({ onOpenMobile }) {
             <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-navy text-white">
               <UserRound size={16} />
             </span>
-            <span className="hidden text-start lg:block">
+            <span className="hidden text-start 2xl:block">
               <span className="block text-sm font-medium text-ink">{user?.name}</span>
               <span className="block text-xs text-muted">{user?.storeName || t('header.profile')}</span>
             </span>
-            <ChevronDown size={16} className="hidden text-muted lg:block" />
+            <ChevronDown size={16} className="hidden text-muted 2xl:block" />
           </button>
           {profileOpen ? (
             <div className="absolute end-0 mt-2 w-48 rounded-xl border border-line bg-white p-1 shadow-lg">

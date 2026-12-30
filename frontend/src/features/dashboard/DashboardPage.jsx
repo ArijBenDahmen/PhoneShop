@@ -3,13 +3,14 @@ import { useTranslation } from 'react-i18next'
 import { PackagePlus, ScanLine, Wrench } from 'lucide-react'
 import PageHeader from '../../components/ui/PageHeader'
 import SalesReport from './SalesReport'
+import TodayPanel from './TodayPanel'
 import { useAuth } from '../../app/AuthContext'
 import { isOwner } from '../../utils/permissions'
 
 const actions = [
-  { to: '/pos', key: 'sell', icon: ScanLine },
   { to: '/repairs?new=1', key: 'repair', icon: Wrench },
   { to: '/products?new=1', key: 'newProduct', icon: PackagePlus },
+  { to: '/pos', key: 'sell', icon: ScanLine, main: true },
 ]
 
 export default function DashboardPage() {
@@ -18,24 +19,23 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t('nav.home')} />
-      <div className="grid gap-4 lg:grid-cols-3">
-        {actions.map((action) => {
+      <PageHeader
+        title={t('nav.home')}
+        actions={actions.map((action) => {
           const Icon = action.icon
           return (
             <Link
               key={action.key}
               to={action.to}
-              className="lift flex min-h-24 items-center gap-5 rounded-[32px] bg-surface px-6 py-6"
+              className={`inline-flex h-11 items-center gap-2 rounded-lg border px-4 text-sm font-semibold ${action.main ? 'accent border-ink max-lg:order-first' : 'border-line bg-white text-ink hover:bg-soft'}`}
             >
-              <span className="accent flex h-16 w-16 shrink-0 items-center justify-center rounded-3xl">
-                <Icon size={28} />
-              </span>
-              <span className="font-display text-2xl font-extrabold text-ink">{t(`dashboard.${action.key}`)}</span>
+              <Icon size={16} />
+              {t(`dashboard.${action.key}`)}
             </Link>
           )
         })}
-      </div>
+      />
+      <TodayPanel />
       {isOwner(user) ? <SalesReport /> : null}
     </div>
   )

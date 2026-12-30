@@ -18,7 +18,7 @@ export default function MorePage() {
             <Link
               key={item.to}
               to={item.to}
-              className="lift flex items-center gap-4 rounded-[28px] bg-surface px-5 py-5"
+              className="lift flex items-center gap-4 rounded-lg bg-surface px-5 py-5"
             >
               <span className="accent flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl">
                 <Icon size={20} />

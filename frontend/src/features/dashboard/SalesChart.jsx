@@ -52,11 +52,11 @@ export default function SalesChart() {
   const hasValues = chartData.some((point) => point.total > 0)
 
   return (
-    <section className="rounded-[28px] border border-white/70 bg-surface/90 p-4 shadow-[0_16px_40px_rgba(28,20,16,0.05)] lg:p-5">
+    <section className="rounded-lg border border-line bg-surface p-4 lg:p-5">
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <h2 className="font-display text-lg font-bold text-ink">{t('dashboard.salesChart')}</h2>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-          <div className="flex rounded-2xl border border-line bg-white/70 p-1">
+          <div className="flex rounded-2xl border border-line bg-soft p-1">
             {['day', 'week', 'month'].map((value) => (
               <Button
                 key={value}

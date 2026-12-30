@@ -129,7 +129,7 @@ export default function SuperAdminStoresPage() {
       {loading ? (
         <Skeleton className="h-40" />
       ) : error ? (
-        <div className="rounded-[28px] border border-white/70 bg-surface p-6 text-center">
+        <div className="rounded-lg border border-line bg-surface p-6 text-center">
           <p className="text-sm text-muted">{t('common.error')}</p>
           <Button className="mt-3" onClick={reload}>
             {t('common.retry')}
@@ -142,7 +142,7 @@ export default function SuperAdminStoresPage() {
           {rows.map((row) => (
             <article
               key={row.id}
-              className="rounded-[28px] border border-white/70 bg-surface/90 p-4 shadow-[0_16px_40px_rgba(28,20,16,0.05)] sm:p-5"
+              className="rounded-lg border border-line bg-surface p-4 sm:p-5"
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
@@ -338,7 +338,7 @@ export default function SuperAdminStoresPage() {
         ) : (
           <ul className="mt-3 space-y-2">
             {storeUsers.map((item) => (
-              <li key={item.id} className="flex items-center justify-between rounded-2xl bg-white/70 px-3 py-2 text-sm">
+              <li key={item.id} className="flex items-center justify-between rounded-2xl bg-soft px-3 py-2 text-sm">
                 <span>{item.name}</span>
                 <span className="text-muted">{t(`auth.role.${item.role === 'staff' ? 'staff' : 'owner'}`)}</span>
               </li>

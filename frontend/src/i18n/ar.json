@@ -24,7 +24,8 @@
     "collapse": "طي القائمة",
     "expand": "توسيع القائمة",
     "openMenu": "فتح القائمة",
-    "closeMenu": "إغلاق القائمة"
+    "closeMenu": "إغلاق القائمة",
+    "shop": "المحل"
   },
   "header": {
     "searchPlaceholder": "ابحث عن منتج أو حريف أو عملية بيع…",
@@ -468,7 +469,8 @@
     "reasonOpening": "المخزون الأولي",
     "reasonSaleCancel": "إلغاء البيع",
     "reasonStockAdd": "إضافة مخزون",
-    "categoryPlaceholder": "مثال: كفرات، تروتينات"
+    "categoryPlaceholder": "مثال: كفرات، تروتينات",
+    "myStock": "مخزوني"
   },
   "pos": {
     "scanLabel": "بحث / ماسح USB",
@@ -550,5 +552,16 @@
     "capital": "رأس المال في المخزون",
     "capitalHint": "سعر الشراء × الكمية المتوفرة",
     "capitalMissing": "منتجات بدون سعر شراء: {{total}}"
+  },
+  "home": {
+    "today": "اليوم",
+    "sold": "المبيعات",
+    "profit": "الربح",
+    "count": "عدد البيعات",
+    "credit": "ديون للتحصيل",
+    "lastSales": "آخر المبيعات",
+    "ready": "تصليحات جاهزة",
+    "walkIn": "حريف عابر",
+    "noReady": "لا يوجد تصليح جاهز"
   }
 }

@@ -9,7 +9,7 @@ export default function SuperAdminLayout() {
 
   return (
     <div className="mx-auto min-h-screen max-w-7xl p-3 lg:p-6">
-      <header className="mb-4 flex flex-col gap-3 rounded-[28px] bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+      <header className="mb-4 flex flex-col gap-3 border border-line rounded-lg bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-primary">{t('superadmin.space')}</p>
           <h1 className="font-display text-2xl font-bold text-ink">{t('app.name')}</h1>
@@ -20,7 +20,7 @@ export default function SuperAdminLayout() {
             to="/superadmin"
             end
             className={({ isActive }) =>
-              `rounded-full px-4 py-2.5 text-sm font-semibold transition-all duration-300 ${isActive ? 'accent' : 'bg-white/70 hover:bg-primary-soft hover:text-primary'}`
+              `rounded-full px-4 py-2.5 text-sm font-semibold transition-all duration-300 ${isActive ? 'accent' : 'bg-soft hover:bg-primary-soft hover:text-primary'}`
             }
           >
             {t('superadmin.dashboard')}
@@ -28,14 +28,14 @@ export default function SuperAdminLayout() {
           <NavLink
             to="/superadmin/stores"
             className={({ isActive }) =>
-              `rounded-full px-4 py-2.5 text-sm font-semibold transition-all duration-300 ${isActive ? 'accent' : 'bg-white/70 hover:bg-primary-soft hover:text-primary'}`
+              `rounded-full px-4 py-2.5 text-sm font-semibold transition-all duration-300 ${isActive ? 'accent' : 'bg-soft hover:bg-primary-soft hover:text-primary'}`
             }
           >
             {t('superadmin.stores')}
           </NavLink>
           <button
             type="button"
-            className="rounded-full bg-white/70 px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-primary-soft hover:text-primary"
+            className="rounded-full bg-soft px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-primary-soft hover:text-primary"
             onClick={() => i18n.changeLanguage(i18n.language === 'ar' ? 'fr' : 'ar')}
           >
             {i18n.language === 'ar' ? t('header.french') : t('header.arabic')}

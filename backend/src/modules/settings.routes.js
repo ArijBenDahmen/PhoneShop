@@ -1,10 +1,11 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { Setting, Store } from '../db/models.js'
+import { Store } from '../db/models.js'
 import { getSettings } from '../db/queries.js'
+import { updateStoreSettings } from '../db/storeSettings.js'
 import { validate } from '../middleware/validate.js'
 import { asyncHandler } from '../utils/http.js'
-import { currentStoreId, tenantFilter } from '../tenant.js'
+import { currentStoreId } from '../tenant.js'
 import { requireOwner } from '../middleware/auth.js'
 
 const router = Router()
@@ -25,11 +26,7 @@ router.put(
   ),
   asyncHandler(async (req, res) => {
     const storeId = currentStoreId()
-    await Setting.findOneAndUpdate(
-      tenantFilter({ _id: storeId }),
-      { ...req.body, storeId },
-      { upsert: true, new: true },
-    )
+    await updateStoreSettings({ $set: req.body }, { upsert: true })
     if (req.body.shopName || req.body.city || req.body.phone) {
       await Store.findByIdAndUpdate(storeId, {
         name: req.body.shopName,

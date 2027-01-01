@@ -1,4 +1,4 @@
-import { stockStatus } from '../utils/money.js'
+import { stockStatus, stockThreshold } from '../utils/money.js'
 
 function docId(row) {
   return row._id || row.id
@@ -44,7 +44,7 @@ export function mapProduct(row) {
     purchasePricePending: Boolean(row.purchasePricePending),
     salePrice: row.salePrice,
     quantity: row.quantity,
-    minQuantity: row.minQuantity,
+    minQuantity: stockThreshold(row.minQuantity),
     photo: row.photo || '',
     active: row.active !== false,
     stockValue: Math.round((Number(row.quantity) || 0) * (Number(row.purchasePrice) || 0) * 1000) / 1000,
@@ -133,8 +133,10 @@ export function mapRepair(row) {
     issue: row.issue,
     status: row.status,
     date: row.date,
+    deliveredAt: row.deliveredAt || null,
     estimatedCost: row.estimatedCost,
     finalCost: row.finalCost,
+    partsCost: row.partsCost ?? 0,
     notes: row.notes,
   }
 }

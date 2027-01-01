@@ -5,9 +5,7 @@ import {
   ScanLine,
   ShoppingCart,
   Wrench,
-  Users,
   Truck,
-  Wallet,
   BarChart3,
   Settings,
   Ellipsis,
@@ -24,9 +22,7 @@ export const mainNavItems = [
 export const moreNavItems = [
   { to: '/stock', key: 'stock', icon: Warehouse },
   { to: '/sales', key: 'sales', icon: ShoppingCart },
-  { to: '/clients', key: 'clients', icon: Users },
   { to: '/suppliers', key: 'suppliers', icon: Truck, ownerOnly: true },
-  { to: '/expenses', key: 'expenses', icon: Wallet, ownerOnly: true },
   { to: '/reports', key: 'reports', icon: BarChart3, ownerOnly: true },
   { to: '/settings', key: 'settings', icon: Settings },
 ]
@@ -48,9 +44,7 @@ export const pageTitleKeys = {
   '/pos': 'nav.sell',
   '/sales': 'pages.sales.title',
   '/repairs': 'pages.repairs.title',
-  '/clients': 'pages.clients.title',
   '/suppliers': 'pages.suppliers.title',
-  '/expenses': 'pages.expenses.title',
   '/reports': 'pages.reports.title',
   '/settings': 'pages.settings.title',
 }

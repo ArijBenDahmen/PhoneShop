@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Camera, Eye, History, Package, Pencil, Plus, Power, ScanLine } from 'lucide-react'
+import { ChevronDown, Eye, History, Package, Pencil, Plus, Power, ScanLine } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -32,16 +32,17 @@ import {
   lookupProductCode,
   updateProduct,
 } from '../../services/productService'
-import { addProductStock } from '../../services/stockService'
+import AddStockModal from './AddStockModal'
+import { LOW_STOCK_THRESHOLD } from '../../utils/calculations'
 import { formatCurrency, formatDate } from '../../utils/format'
 import { getApiErrorMessage } from '../../utils/apiError'
 import { categoryLabel, movementReasonLabel, movementSourceLabel, stockStatusKey } from '../../utils/catalog'
-import { compressImageToLimit } from '../../utils/image'
 import { filterRows } from '../shared/filterRows'
 import { useAuth } from '../../app/AuthContext'
 import { isOwner } from '../../utils/permissions'
 
 const PAGE_SIZE = 8
+const collator = new Intl.Collator(undefined, { numeric: true })
 
 const emptyValues = {
   sku: '',
@@ -60,19 +61,8 @@ const emptyValues = {
   purchasePrice: '',
   salePrice: '',
   quantity: 0,
-  minQuantity: 0,
+  minQuantity: LOW_STOCK_THRESHOLD,
   photo: '',
-}
-
-function compareValues(a, b, dir) {
-  const left = a ?? ''
-  const right = b ?? ''
-  if (typeof left === 'number' && typeof right === 'number') {
-    return dir === 'asc' ? left - right : right - left
-  }
-  return dir === 'asc'
-    ? String(left).localeCompare(String(right), undefined, { numeric: true })
-    : String(right).localeCompare(String(left), undefined, { numeric: true })
 }
 
 function looksLikeImei(code) {
@@ -86,14 +76,11 @@ export default function ProductsPage() {
   const { user } = useAuth()
   const owner = isOwner(user)
   const { data, loading, error, reload } = useAsync(() => getProducts(), [])
-  const suppliersQuery = useAsync(() => getProductSuppliers(), [])
   const [query, setQuery] = useState('')
-  const [category, setCategory] = useState('')
-  const [condition, setCondition] = useState('')
-  const [stockFilter, setStockFilter] = useState('')
-  const [sort, setSort] = useState('name')
+  const filterQuery = useDeferredValue(query)
   const [page, setPage] = useState(1)
   const [open, setOpen] = useState(false)
+  const suppliersQuery = useAsync(() => open ? getProductSuppliers() : null, [open])
   const [editing, setEditing] = useState(null)
   const [statusTarget, setStatusTarget] = useState(null)
   const [historyProduct, setHistoryProduct] = useState(null)
@@ -107,15 +94,7 @@ export default function ProductsPage() {
   const [newSupplierAddress, setNewSupplierAddress] = useState('')
   const [newSupplierNotes, setNewSupplierNotes] = useState('')
   const [stockProduct, setStockProduct] = useState(null)
-  const [stockQty, setStockQty] = useState(1)
-  const [stockImeis, setStockImeis] = useState([''])
-  const [stockSaving, setStockSaving] = useState(false)
 
-  // les filtres viennent des catégories écrites sur les produits
-  const categories = useMemo(
-    () => [...new Set((data || []).map((row) => row.category).filter(Boolean))],
-    [data],
-  )
   const suppliers = suppliersQuery.data || []
 
   const schema = useMemo(
@@ -126,7 +105,7 @@ export default function ProductsPage() {
           reference: z.string().optional(),
           barcode: z.string().optional(),
           imei: z.string().optional(),
-          name: z.string().min(1, t('crud.required')),
+          name: z.string().trim().min(1, t('crud.required')),
           category: z.string().trim().min(1, t('crud.required')),
           brand: z.string().optional(),
           model: z.string().optional(),
@@ -140,7 +119,9 @@ export default function ProductsPage() {
             : z.union([z.literal(''), z.coerce.number().nonnegative(t('catalog.priceInvalid'))]),
           salePrice: z.coerce.number().nonnegative(t('catalog.priceInvalid')),
           quantity: z.coerce.number().int(t('catalog.quantityInvalid')).nonnegative(t('catalog.quantityInvalid')),
-          minQuantity: z.coerce.number().int(t('catalog.quantityInvalid')).nonnegative(t('catalog.quantityInvalid')),
+          minQuantity: z.coerce.number()
+            .int(t('catalog.quantityInvalid'))
+            .min(LOW_STOCK_THRESHOLD, t('catalog.thresholdInvalid', { min: LOW_STOCK_THRESHOLD })),
           photo: z.string().optional(),
         })
         .superRefine((values, ctx) => {
@@ -161,7 +142,7 @@ export default function ProductsPage() {
   } = useForm({ resolver: zodResolver(schema), defaultValues: emptyValues })
 
   const imeiValue = watch('imei')
-  const photoValue = watch('photo')
+  const barcodeValue = watch('barcode')
   const resetSupplierFields = (product = null) => {
     setSupplierId(product?.supplierId || '')
     setNewSupplierName('')
@@ -171,15 +152,14 @@ export default function ProductsPage() {
     setNewSupplierNotes('')
   }
 
-  const filtered = useMemo(() => {
-    let rows = filterRows(data, query, ['name', 'sku', 'reference', 'barcode', 'imei', 'brand', 'model'])
-    if (category) rows = rows.filter((row) => row.category === category)
-    if (condition) rows = rows.filter((row) => row.condition === condition)
-    if (stockFilter === 'low') rows = rows.filter((row) => row.stockStatus === 'low')
-    if (stockFilter === 'out') rows = rows.filter((row) => row.stockStatus === 'out')
-    const [sortKey, sortDir] = sort.split(':')
-    return [...rows].sort((a, b) => compareValues(a[sortKey], b[sortKey], sortDir || 'asc'))
-  }, [data, query, category, condition, stockFilter, sort])
+  const sortedProducts = useMemo(
+    () => [...(data || [])].sort((a, b) => collator.compare(a.name, b.name)),
+    [data],
+  )
+  const filtered = useMemo(
+    () => filterRows(sortedProducts, filterQuery, ['name', 'sku', 'reference', 'barcode', 'imei', 'imeis', 'brand', 'model', 'category']),
+    [sortedProducts, filterQuery],
+  )
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const currentPage = Math.min(page, pageCount)
@@ -244,27 +224,29 @@ export default function ProductsPage() {
     try {
       const result = await lookupProductCode(code)
       if (result.found) {
+        const product = result.product
+        setValue('name', product.name || '')
+        setValue('category', categoryLabel(product.category, t))
+        setValue('salePrice', product.salePrice ?? '')
+        if (owner && product.purchasePrice != null && !product.purchasePricePending) {
+          setValue('purchasePrice', product.purchasePrice)
+        }
+        setValue('barcode', product.barcode || (looksLikeImei(code) ? '' : code))
+        setValue('imei', product.imei || (looksLikeImei(code) ? code : ''))
+        setValue('brand', product.brand || '')
+        setValue('model', product.model || '')
+        setValue('reference', product.reference || '')
+        setValue('photo', product.photo || '')
+        setShowDetails(true)
         toast.success(t('catalog.scanFound'))
-        navigate(`/products/${result.product.id}`)
         return
       }
-      const preset = looksLikeImei(code) ? { imei: code } : { barcode: code }
-      openCreate(preset)
+      if (looksLikeImei(code)) setValue('imei', code)
+      else setValue('barcode', code)
+      setShowDetails(true)
       toast.success(t('catalog.scanFilled'))
     } catch (err) {
       toast.error(getApiErrorMessage(err, t('common.error')))
-    }
-  }
-
-  const onPhotoChange = async (event) => {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file) return
-    try {
-      const photo = await compressImageToLimit(file)
-      setValue('photo', photo)
-    } catch {
-      toast.error(t('catalog.photoTooLarge'))
     }
   }
 
@@ -297,11 +279,14 @@ export default function ProductsPage() {
       }
       setOpen(false)
       reload()
-      suppliersQuery.reload()
     } catch (err) {
       toast.error(getApiErrorMessage(err, t('common.error')))
     }
   }
+
+  const submitProduct = handleSubmit(onSubmit, (invalid) => {
+    if (invalid.minQuantity) setShowDetails(true)
+  })
 
   const onToggleStatus = async () => {
     try {
@@ -319,17 +304,20 @@ export default function ProductsPage() {
     }
   }
 
-  const list = data || []
   const money = (value) => formatCurrency(value, i18n.language)
-  const capital = stockCapital(list)
+  const { capital, low, out } = useMemo(() => ({
+    capital: owner ? stockCapital(data || []) : null,
+    low: data?.filter((row) => row.stockStatus === 'low').length,
+    out: data?.filter((row) => row.stockStatus === 'out').length,
+  }), [data, owner])
   const stats = [
-    { label: t('pages.products.title'), value: list.length },
+    { label: t('pages.products.title'), value: data?.length },
     ...(owner ? [{ label: t('report.capital'), value: money(capital.total) }] : []),
-    { label: t('status.low'), value: list.filter((row) => row.stockStatus === 'low').length },
-    { label: t('status.out'), value: list.filter((row) => row.stockStatus === 'out').length },
+    { label: t('status.low'), value: low },
+    { label: t('status.out'), value: out },
   ]
   const cell = (label, value, className = 'sm:w-28') => (
-    <div className={`border-s border-line ps-3 ${className}`}>
+    <div className={`border-s border-line ps-3 max-sm:min-w-0 max-sm:ps-2 max-sm:[overflow-wrap:anywhere] ${className}`}>
       <p className="text-[11px] text-muted">{label}</p>
       <div className="mt-0.5 text-sm font-semibold text-ink">{value}</div>
     </div>
@@ -340,80 +328,27 @@ export default function ProductsPage() {
       <PageHeader
         title={t('pages.products.title')}
         actions={
-          <>
-            <Button
-              variant="secondary"
-              onClick={() => setScanOpen(true)}
-            >
-              <ScanLine size={16} />
-              {t('catalog.scan')}
-            </Button>
-            <Button onClick={() => openCreate()}>
-              <Plus size={16} />
-              {t('crud.add')}
-            </Button>
-          </>
+          <Button onClick={() => openCreate()}>
+            <Plus size={16} />
+            {t('crud.add')}
+          </Button>
         }
       />
 
       {data ? <StatStrip title={t('catalog.myStock')} items={stats} /> : null}
       {owner && capital.missing ? <p className="pt-2 text-xs text-warning">{t('report.capitalMissing', { total: capital.missing })}</p> : null}
 
-      <div className="grid grid-cols-2 gap-2 py-3 xl:grid-cols-5">
+      <div className="py-3">
         <Input
+          type="search"
           value={query}
           onChange={(event) => {
             setQuery(event.target.value)
             setPage(1)
           }}
+          aria-label={t('catalog.searchProducts')}
           placeholder={t('catalog.searchProducts')}
         />
-        <Select
-          value={category}
-          onChange={(event) => {
-            setCategory(event.target.value)
-            setPage(1)
-          }}
-        >
-          <option value="">{t('catalog.allCategories')}</option>
-          {categories.map((item) => (
-            <option key={item} value={item}>{categoryLabel(item, t)}</option>
-          ))}
-        </Select>
-        <Select
-          value={condition}
-          onChange={(event) => {
-            setCondition(event.target.value)
-            setPage(1)
-          }}
-        >
-          <option value="">{t('catalog.allConditions')}</option>
-          <option value="new">{t('catalog.new')}</option>
-          <option value="used">{t('catalog.used')}</option>
-        </Select>
-        <Select
-          value={stockFilter}
-          onChange={(event) => {
-            setStockFilter(event.target.value)
-            setPage(1)
-          }}
-        >
-          <option value="">{t('catalog.allStock')}</option>
-          <option value="low">{t('status.low')}</option>
-          <option value="out">{t('status.out')}</option>
-        </Select>
-        <Select
-          value={sort}
-          aria-label={t('crud.name')}
-          onChange={(event) => {
-            setSort(event.target.value)
-            setPage(1)
-          }}
-        >
-          <option value="name">{t('crud.name')} ↑</option>
-          <option value="salePrice:desc">{t('crud.salePrice')} ↓</option>
-          <option value="quantity">{t('crud.quantity')} ↑</option>
-        </Select>
       </div>
 
       {loading ? (
@@ -433,7 +368,7 @@ export default function ProductsPage() {
             <ul className="border-t border-line">
               {rows.map((row) => (
                 <li key={row.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line py-3 xl:flex-nowrap">
-                  <ProductThumb product={row} />
+                  <ProductThumb />
                   <Link to={`/products/${row.id}`} className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-ink">{row.name}</p>
                     <p className="truncate text-xs text-muted">
@@ -441,7 +376,7 @@ export default function ProductsPage() {
                     </p>
                     {!row.active ? <Badge tone="inactive">{t('status.inactive')}</Badge> : null}
                   </Link>
-                  <div className="flex w-full flex-wrap items-center gap-y-2 sm:w-auto sm:gap-x-3">
+                  <div className="grid w-full grid-cols-2 gap-y-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-x-3">
                     {owner
                       ? cell(t('crud.purchasePrice'), row.purchasePricePending
                         ? <span className="text-warning">{t('catalog.purchasePricePending')}</span>
@@ -453,11 +388,7 @@ export default function ProductsPage() {
                   </div>
                   <div className="ms-auto flex items-center gap-1">
                     {owner ? (
-                      <Button size="sm" variant="secondary" className="whitespace-nowrap" onClick={() => {
-                        setStockProduct(row)
-                        setStockQty(1)
-                        setStockImeis([''])
-                      }}>
+                      <Button size="sm" variant="secondary" className="whitespace-nowrap" onClick={() => setStockProduct(row)}>
                         {t('catalog.addStock')}
                       </Button>
                     ) : null}
@@ -488,123 +419,135 @@ export default function ProductsPage() {
 
       <Modal
         open={open}
-        title={editing ? t('crud.edit') : t('crud.add')}
-        onClose={() => setOpen(false)}
+        title={editing ? t('crud.editProduct') : t('dashboard.newProduct')}
+        onClose={() => {
+          if (!scanOpen) setOpen(false)
+        }}
         wide
         footer={
           <>
             <Button variant="secondary" onClick={() => setOpen(false)}>
               {t('header.cancel')}
             </Button>
-            <Button onClick={handleSubmit(onSubmit)} disabled={isSubmitting}>
+            <Button onClick={submitProduct} disabled={isSubmitting}>
               {isSubmitting ? t('crud.saving') : t('crud.save')}
             </Button>
           </>
         }
       >
-        <form className="grid gap-3" onSubmit={handleSubmit(onSubmit)}>
-          <div className="flex items-center gap-3">
-            <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-primary-soft">
-              {photoValue ? (
-                <img src={photoValue} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <Camera size={22} className="text-muted" />
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <label className="inline-flex h-11 cursor-pointer items-center rounded-full bg-white/80 px-4 text-sm font-semibold text-ink">
-                {t('catalog.takePhoto')}
-                <input className="hidden" type="file" accept="image/*" capture="environment" onChange={onPhotoChange} />
-              </label>
-              {photoValue ? (
-                <Button variant="ghost" onClick={() => setValue('photo', '')}>{t('catalog.removePhoto')}</Button>
-              ) : null}
-            </div>
+        <form className="grid gap-3" onSubmit={submitProduct}>
+          <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+            <Button type="button" variant="secondary" onClick={() => setScanOpen(true)}>
+              <ScanLine size={16} />
+              {t('catalog.scanProduct')}
+            </Button>
+            <p className="min-w-0 flex-1 text-xs text-muted max-sm:text-center">
+              {barcodeValue || imeiValue
+                ? t('catalog.scanCode', { code: barcodeValue || imeiValue })
+                : t('catalog.scanOptional')}
+            </p>
           </div>
 
-          <Input label={t('crud.name')} error={errors.name?.message} {...register('name')} />
+          <Input label={t('crud.name')} aria-required error={errors.name?.message} {...register('name')} />
           <Input
             label={t('crud.category')}
+            aria-required
             placeholder={t('catalog.categoryPlaceholder')}
             autoComplete="off"
             error={errors.category?.message}
             {...register('category')}
           />
-          {owner || !editing ? (
+          <div className="grid gap-3 min-[360px]:grid-cols-2">
+            {owner || !editing ? (
+              <Input
+                label={`${t('crud.purchasePrice')} (${t('common.currency')})`}
+                type="number"
+                step="0.001"
+                hint={editing?.purchasePricePending ? t('catalog.purchasePricePending') : (!owner ? t('catalog.purchasePriceOptional') : undefined)}
+                error={errors.purchasePrice?.message}
+                {...register('purchasePrice')}
+              />
+            ) : null}
             <Input
-              label={t('crud.purchasePrice')}
+              label={`${t('crud.salePrice')} (${t('common.currency')})`}
               type="number"
               step="0.001"
-              hint={editing?.purchasePricePending ? t('catalog.purchasePricePending') : (!owner ? t('catalog.purchasePriceOptional') : undefined)}
-              error={errors.purchasePrice?.message}
-              {...register('purchasePrice')}
+              error={errors.salePrice?.message}
+              {...register('salePrice')}
             />
-          ) : null}
-          <Input
-            label={t('crud.salePrice')}
-            type="number"
-            step="0.001"
-            error={errors.salePrice?.message}
-            {...register('salePrice')}
-          />
+          </div>
           <Input
             label={t('crud.quantity')}
             type="number"
+            min="0"
             max={imeiValue?.trim() ? 1 : undefined}
             error={errors.quantity?.message}
             {...register('quantity')}
           />
-          <fieldset className="grid gap-2 rounded-2xl border border-line p-3">
-            <legend className="px-1 text-sm font-semibold">{t('catalog.supplierOptional')}</legend>
-            {suppliers.length ? (
-              <div className="grid max-h-36 gap-1 overflow-y-auto sm:grid-cols-2">
-                {suppliers.map((supplier) => (
-                  <label key={supplier.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl bg-soft px-3 text-sm">
-                    <input
-                      type="checkbox"
-                      className="h-5 w-5"
-                      checked={supplierId === supplier.id && !newSupplierName.trim()}
-                      onChange={() => {
-                        setNewSupplierName('')
-                        setSupplierId((current) => (current === supplier.id ? '' : supplier.id))
-                      }}
-                    />
-                    {supplier.name}
-                  </label>
-                ))}
-              </div>
-            ) : null}
-            <Input
-              label={t('catalog.newSupplierName')}
-              autoComplete="off"
-              value={newSupplierName}
-              onChange={(event) => {
-                setNewSupplierName(event.target.value)
-                if (event.target.value.trim()) setSupplierId('')
-              }}
-            />
-            <button
-              type="button"
-              className="text-start text-sm font-semibold text-primary"
-              onClick={() => setSupplierDetailsOpen((value) => !value)}
-            >
-              {t('catalog.supplierDetails')}
-            </button>
-            {supplierDetailsOpen ? (
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Input label={t('crud.phone')} value={newSupplierPhone} onChange={(event) => setNewSupplierPhone(event.target.value)} />
-                <Input label={t('catalog.supplierAddress')} value={newSupplierAddress} onChange={(event) => setNewSupplierAddress(event.target.value)} />
-                <Input label={t('crud.notes')} value={newSupplierNotes} onChange={(event) => setNewSupplierNotes(event.target.value)} />
-              </div>
-            ) : null}
-          </fieldset>
+          <details className="group min-w-0 border-y border-line">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold">
+              <span>{t('catalog.supplierOptional')}</span>
+              <span className="min-w-0 flex-1 truncate text-end text-muted">{newSupplierName || suppliers.find((supplier) => supplier.id === supplierId)?.name}</span>
+              <ChevronDown size={16} className="shrink-0 group-open:rotate-180" />
+            </summary>
+            <div className="grid gap-2 pb-3">
+              {suppliersQuery.loading ? <p role="status" className="text-sm text-muted">{t('common.loading')}</p> : null}
+              {suppliersQuery.error ? <Button variant="secondary" onClick={suppliersQuery.reload}>{t('common.retry')}</Button> : null}
+              {suppliers.length ? (
+                <div className="grid max-h-36 gap-1 overflow-y-auto sm:grid-cols-2">
+                  {suppliers.map((supplier) => (
+                    <label key={supplier.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl bg-soft px-3 text-sm">
+                      <input
+                        type="checkbox"
+                        className="size-5 shrink-0 accent-primary"
+                        checked={supplierId === supplier.id && !newSupplierName.trim()}
+                        onChange={() => {
+                          setNewSupplierName('')
+                          setSupplierId((current) => (current === supplier.id ? '' : supplier.id))
+                        }}
+                      />
+                      {supplier.name}
+                    </label>
+                  ))}
+                </div>
+              ) : null}
+              <Input
+                label={t('catalog.newSupplierName')}
+                autoComplete="off"
+                value={newSupplierName}
+                onChange={(event) => {
+                  setNewSupplierName(event.target.value)
+                  if (event.target.value.trim()) setSupplierId('')
+                }}
+              />
+              {newSupplierName.trim() && (
+                <button
+                  type="button"
+                  className="min-h-11 text-start text-sm font-semibold text-primary"
+                  aria-expanded={supplierDetailsOpen}
+                  onClick={() => setSupplierDetailsOpen((value) => !value)}
+                >
+                  {t('catalog.supplierDetails')}
+                </button>
+              )}
+              {newSupplierName.trim() && supplierDetailsOpen ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Input label={t('crud.phone')} type="tel" dir="ltr" value={newSupplierPhone} onChange={(event) => setNewSupplierPhone(event.target.value)} />
+                  <Input label={t('catalog.supplierAddress')} value={newSupplierAddress} onChange={(event) => setNewSupplierAddress(event.target.value)} />
+                  <Input label={t('crud.notes')} value={newSupplierNotes} onChange={(event) => setNewSupplierNotes(event.target.value)} />
+                </div>
+              ) : null}
+            </div>
+          </details>
 
           <button
             type="button"
-            className="text-start text-sm font-semibold text-primary"
+            className="flex min-h-11 items-center justify-between text-start text-sm font-semibold text-primary"
+            aria-expanded={showDetails}
             onClick={() => setShowDetails((value) => !value)}
           >
             {t('catalog.moreDetails')}
+            <ChevronDown size={16} className={showDetails ? 'rotate-180' : ''} />
           </button>
 
           {showDetails ? (
@@ -625,7 +568,7 @@ export default function ProductsPage() {
               <Input label={t('catalog.capacity')} {...register('capacity')} />
               <Input label={t('catalog.warranty')} {...register('warranty')} />
               <Input label={t('catalog.purchaseDate')} type="date" {...register('purchaseDate')} />
-              <Input label={t('crud.minQuantity')} type="number" error={errors.minQuantity?.message} {...register('minQuantity')} />
+              <Input label={t('crud.minQuantity')} type="number" min={LOW_STOCK_THRESHOLD} error={errors.minQuantity?.message} {...register('minQuantity')} />
             </div>
           ) : null}
         </form>
@@ -666,64 +609,9 @@ export default function ProductsPage() {
         />
       </Modal>
 
-      <Modal
-        open={Boolean(stockProduct)}
-        title={t('catalog.addStockTitle')}
-        onClose={() => setStockProduct(null)}
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setStockProduct(null)}>{t('header.cancel')}</Button>
-            <Button
-              disabled={stockSaving}
-              onClick={async () => {
-                const quantity = Math.max(1, Number(stockQty) || 1)
-                setStockSaving(true)
-                try {
-                  await addProductStock({
-                    productId: stockProduct.id,
-                    quantity,
-                    imeis: stockProduct.imeiTracked ? stockImeis.map((item) => item.trim()) : undefined,
-                  })
-                  toast.success(t('catalog.stockAdded'))
-                  setStockProduct(null)
-                  reload()
-                } catch (err) {
-                  toast.error(getApiErrorMessage(err, t('common.error')))
-                } finally {
-                  setStockSaving(false)
-                }
-              }}
-            >
-              {stockSaving ? t('crud.saving') : t('crud.save')}
-            </Button>
-          </>
-        }
-      >
-        <p className="mb-3 text-sm text-muted">{stockProduct?.name}</p>
-        <Input
-          label={t('crud.quantity')}
-          type="number"
-          min="1"
-          value={stockQty}
-          onChange={(event) => {
-            const next = Math.max(1, Number(event.target.value) || 1)
-            setStockQty(next)
-            setStockImeis((current) => Array.from({ length: next }, (_, index) => current[index] || ''))
-          }}
-        />
-        {stockProduct?.imeiTracked ? (
-          <div className="mt-3 grid gap-3">
-            {stockImeis.map((value, index) => (
-              <Input
-                key={`imei-${index}`}
-                label={`${t('catalog.imeiUnit')} ${index + 1}`}
-                value={value}
-                onChange={(event) => setStockImeis((current) => current.map((item, itemIndex) => (itemIndex === index ? event.target.value : item)))}
-              />
-            ))}
-          </div>
-        ) : null}
-      </Modal>
+      {owner && stockProduct && (
+        <AddStockModal product={stockProduct} onClose={() => setStockProduct(null)} onSaved={reload} />
+      )}
     </div>
   )
 }

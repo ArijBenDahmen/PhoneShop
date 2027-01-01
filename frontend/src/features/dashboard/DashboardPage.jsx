@@ -18,7 +18,7 @@ export default function DashboardPage() {
   const { user } = useAuth()
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
         title={t('nav.home')}
         actions={actions.map((action) => {
@@ -27,7 +27,7 @@ export default function DashboardPage() {
             <Link
               key={action.key}
               to={action.to}
-              className={`inline-flex h-11 items-center gap-2 rounded-lg border px-4 text-sm font-semibold ${action.main ? 'accent border-ink max-lg:order-first' : 'border-line bg-white text-ink hover:bg-soft'}`}
+              className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold max-xl:flex-1 max-sm:flex-col max-sm:gap-1 max-sm:px-1 max-sm:py-2 max-sm:text-center max-sm:text-xs ${action.main ? 'accent border-ink max-xl:order-first' : 'border-line bg-white text-ink hover:bg-soft'}`}
             >
               <Icon size={16} />
               {t(`dashboard.${action.key}`)}
@@ -35,8 +35,8 @@ export default function DashboardPage() {
           )
         })}
       />
-      <TodayPanel />
       {isOwner(user) ? <SalesReport /> : null}
+      <TodayPanel />
     </div>
   )
 }

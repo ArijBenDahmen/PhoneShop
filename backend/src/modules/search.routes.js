@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { listClients, listProducts, listRepairs, listSales } from '../db/queries.js'
+import { listProducts, listRepairs, listSales } from '../db/queries.js'
 import { asyncHandler } from '../utils/http.js'
 
 const router = Router()
@@ -21,9 +21,8 @@ router.get(
       return
     }
 
-    const [products, clients, sales, repairs] = await Promise.all([
+    const [products, sales, repairs] = await Promise.all([
       listProducts(),
-      listClients(),
       listSales(),
       listRepairs(),
     ])
@@ -48,16 +47,6 @@ router.get(
           title: item.name,
           subtitle: item.sku,
           href: `/products/${item.id}`,
-        })),
-      ...clients
-        .filter((item) => matches(item.name, query) || matches(item.phone, query))
-        .slice(0, 4)
-        .map((item) => ({
-          id: item.id,
-          type: 'client',
-          title: item.name,
-          subtitle: item.phone,
-          href: `/clients/${item.id}`,
         })),
       ...sales
         .filter((item) => matches(item.reference, query) || matches(item.clientName, query))

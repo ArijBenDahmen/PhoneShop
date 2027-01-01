@@ -194,3 +194,79 @@ test('un employé ajoute un produit sans prix d’achat et une photo trop lourde
   assert.equal(tooBig.status, 400)
   assert.equal(tooBig.body.code, 'PHOTO_TOO_LARGE')
 })
+
+test('un produit avec une catégorie inédite complète les anciens paramètres sans doublon', async (t) => {
+  const { token } = (await login('OwnerCatA')).body
+  const original = await Setting.findById(STORE_A).lean()
+  t.after(() => Setting.replaceOne({ _id: STORE_A }, original, { upsert: true }))
+  await Setting.collection.updateOne(
+    { _id: STORE_A },
+    { $unset: { storeId: 1 }, $set: { categories: ['Ancienne catégorie'] } },
+  )
+
+  const settings = await api(token, '/api/settings')
+  assert.equal(settings.body.shopName, original.shopName)
+  const product = await api(token, '/api/products', {
+    method: 'POST',
+    body: JSON.stringify({ name: 'Câble USB', category: 'Câbles', purchasePrice: 2, salePrice: 5, quantity: 1 }),
+  })
+  assert.equal(product.status, 201)
+  assert.equal(product.body.category, 'Câbles')
+  const repaired = await Setting.findById(STORE_A).lean()
+  assert.equal(repaired.storeId, STORE_A)
+  assert.equal(repaired.shopName, original.shopName)
+  assert.deepEqual(repaired.categories, ['Ancienne catégorie', 'Câbles'])
+
+  await Setting.collection.updateOne({ _id: STORE_A }, { $set: { storeId: '' } })
+  const edited = await api(token, `/api/products/${product.body.id}`, {
+    method: 'PUT', body: JSON.stringify({ category: 'Connectique' }),
+  })
+  assert.equal(edited.status, 200)
+  assert.equal(edited.body.category, 'Connectique')
+
+  await Setting.collection.updateOne({ _id: STORE_A }, { $set: { storeId: null } })
+  const updated = await api(token, '/api/settings', {
+    method: 'PUT', body: JSON.stringify({ language: 'ar' }),
+  })
+  assert.equal(updated.status, 200)
+  assert.equal(updated.body.language, 'ar')
+  assert.equal((await Setting.findById(STORE_A).lean()).storeId, STORE_A)
+})
+
+test('un conflit de boutique ne bloque pas le produit et ne réattribue pas les paramètres', async (t) => {
+  const { token } = (await login('OwnerCatA')).body
+  const original = await Setting.findById(STORE_A).lean()
+  t.after(() => Setting.replaceOne({ _id: STORE_A }, original, { upsert: true }))
+  await Setting.updateOne({ _id: STORE_A }, { $set: { storeId: STORE_B, categories: ['Privée B'] } })
+  const before = await Setting.findById(STORE_A).lean()
+  const product = await api(token, '/api/products', {
+    method: 'POST',
+    body: JSON.stringify({ name: 'Support pliant', category: 'Supports', purchasePrice: 3, salePrice: 8 }),
+  })
+  assert.equal(product.status, 201)
+  const categories = await api(token, '/api/products/categories')
+  assert.ok(categories.body.includes('Supports'))
+  assert.ok(!categories.body.includes('Privée B'))
+  assert.deepEqual((await api(token, '/api/settings')).body, {})
+  const blocked = await api(token, '/api/settings', {
+    method: 'PUT', body: JSON.stringify({ language: 'ar' }),
+  })
+  assert.equal(blocked.status, 409)
+  assert.equal(blocked.body.code, 'SETTINGS_CONFLICT')
+  assert.deepEqual(await Setting.findById(STORE_A).lean(), before)
+})
+
+test('deux créations simultanées de catégories initialisent une seule fiche manquante', async (t) => {
+  const { token } = (await login('OwnerCatA')).body
+  const original = await Setting.findById(STORE_A).lean()
+  t.after(() => Setting.replaceOne({ _id: STORE_A }, original, { upsert: true }))
+  await Setting.deleteOne({ _id: STORE_A, storeId: STORE_A })
+  const names = ['Adaptateurs', 'Piles']
+  const responses = await Promise.all(names.map((name) => api(token, '/api/products/categories', {
+    method: 'POST', body: JSON.stringify({ name }),
+  })))
+  assert.deepEqual(responses.map((response) => response.status), [201, 201])
+  const row = await Setting.findById(STORE_A).lean()
+  assert.equal(row.storeId, STORE_A)
+  assert.deepEqual(row.categories.sort(), names)
+})

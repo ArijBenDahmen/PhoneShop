@@ -10,7 +10,7 @@ import { inTransaction } from '../db/transaction.js'
 import { tenantFilter, withStore } from '../tenant.js'
 import { requireOwner } from '../middleware/auth.js'
 import { isOwner, publicProduct, publicSale } from '../utils/permissions.js'
-import { stockStatus } from '../utils/money.js'
+import { stockStatus, stockThreshold } from '../utils/money.js'
 import {
   applyStockChange,
   assertImeiQuantity,
@@ -100,7 +100,7 @@ function catalogPayload(body, current = {}, user) {
     purchasePricePending,
     salePrice: body.salePrice ?? current.salePrice ?? 0,
     quantity,
-    minQuantity: body.minQuantity ?? current.minQuantity ?? 0,
+    minQuantity: stockThreshold(body.minQuantity ?? current.minQuantity),
     photo: body.photo === undefined ? current.photo || '' : assertProductPhoto(body.photo),
     active: current.active !== false,
     imeiTracked: Boolean(fields.imei || current.imeiTracked || (current.imeis || []).length),
@@ -139,7 +139,7 @@ router.post(
   '/categories',
   validate(z.object({ name: z.string().min(1) })),
   asyncHandler(async (req, res) => {
-    const name = await ensureStoreCategory(req.body.name)
+    const name = await ensureStoreCategory(req.body.name, { standalone: true })
     res.status(201).json({ name, categories: await listStoreCategories() })
   }),
 )

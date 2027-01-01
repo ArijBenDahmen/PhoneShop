@@ -15,10 +15,7 @@ import PosPage from '../features/pos/PosPage'
 import SalesPage from '../features/sales/SalesPage'
 import SaleDetailPage from '../features/sales/SaleDetailPage'
 import RepairsPage from '../features/repairs/RepairsPage'
-import ClientsPage from '../features/clients/ClientsPage'
-import ClientDetailPage from '../features/clients/ClientDetailPage'
 import SuppliersPage from '../features/suppliers/SuppliersPage'
-import ExpensesPage from '../features/expenses/ExpensesPage'
 import ReportsPage from '../features/reports/ReportsPage'
 import SettingsPage from '../features/settings/SettingsPage'
 import MorePage from '../features/more/MorePage'
@@ -49,11 +46,8 @@ export default function AppRouter() {
             <Route path="/sales" element={<SalesPage />} />
             <Route path="/sales/:id" element={<SaleDetailPage />} />
             <Route path="/repairs" element={<RepairsPage />} />
-            <Route path="/clients" element={<ClientsPage />} />
-            <Route path="/clients/:id" element={<ClientDetailPage />} />
             <Route element={<OwnerRoute />}>
               <Route path="/suppliers" element={<SuppliersPage />} />
-              <Route path="/expenses" element={<ExpensesPage />} />
               <Route path="/reports" element={<ReportsPage />} />
             </Route>
             <Route path="/settings" element={<SettingsPage />} />

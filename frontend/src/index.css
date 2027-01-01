@@ -45,7 +45,15 @@ body {
 }
 
 * { box-sizing: border-box; }
-button, input, select, textarea { font: inherit; }
+@layer base {
+  button, input, select, textarea { font: inherit; }
+}
+:root { --bottom-nav: calc(4.25rem + env(safe-area-inset-bottom)); }
+@media (width < 64rem) {
+  html { scroll-padding-bottom: calc(var(--bottom-nav) + 1rem); }
+  input, select, textarea { font-size: 1rem; scroll-margin-block: .75rem; }
+  button, a { touch-action: manipulation; }
+}
 button:not(:disabled), select, a { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 

@@ -31,7 +31,6 @@ export default function ReportsPage() {
           <StatCard label={t('dashboard.salesMonth')} value={money(data.salesTotal)} />
           <StatCard label={t('dashboard.repairsMonth')} value={money(data.repairsTotal)} />
           <StatCard label={t('dashboard.collections')} value={money(data.collections)} />
-          <StatCard label={t('dashboard.expenses')} value={money(data.expensesTotal)} />
           <StatCard label={t('dashboard.estimatedProfit')} value={money(data.estimatedProfit)} />
           <StatCard label={t('dashboard.supplierDebts')} value={money(data.supplierDebts)} />
           <StatCard label={t('nav.repairs')} value={formatNumber(data.repairsCount, i18n.language)} />

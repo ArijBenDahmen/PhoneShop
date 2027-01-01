@@ -49,12 +49,15 @@ export default function SalesPage() {
     {
       key: 'actions',
       label: t('crud.actions'),
+      centered: true,
       render: (row) => (
-        <div className="flex justify-end gap-2">
-          <Link to={`/sales/${row.id}`}>
-            <Button variant="ghost" size="icon" aria-label={t('catalog.view')}>
-              <Eye size={16} />
-            </Button>
+        <div className="flex items-center justify-center gap-2">
+          <Link
+            to={`/sales/${row.id}`}
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-soft"
+            aria-label={t('catalog.view')}
+          >
+            <Eye size={16} />
           </Link>
           {!row.cancelled ? (
             <Button

@@ -1,61 +1,69 @@
-import { useEffect, useRef, useState } from 'react'
-import { Html5Qrcode } from 'html5-qrcode'
+import { useEffect, useEffectEvent, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Button from './ui/Button'
 import Modal from './ui/Modal'
 
-export default function BarcodeScanner({ open, onClose, onDetected }) {
+function Camera({ onDetected }) {
   const { t } = useTranslation()
-  const scannerRef = useRef(null)
-  const handled = useRef(false)
-  const onDetectedRef = useRef(onDetected)
-  const [error, setError] = useState('')
-  const regionId = 'phoneshop-barcode-reader'
-  onDetectedRef.current = onDetected
+  const regionId = useId()
+  const detect = useEffectEvent(onDetected)
+  const [status, setStatus] = useState('loading')
 
   useEffect(() => {
-    if (!open) return undefined
-    handled.current = false
-    setError('')
-    const scanner = new Html5Qrcode(regionId)
-    scannerRef.current = scanner
-
-    scanner
-      .start(
+    let closed = false
+    let handled = false
+    let scanner
+    const start = async () => {
+      const { Html5Qrcode } = await import('html5-qrcode')
+      if (closed) return
+      scanner = new Html5Qrcode(regionId)
+      await scanner.start(
         { facingMode: 'environment' },
-        { fps: 8, qrbox: { width: 240, height: 160 } },
+        { fps: 8, qrbox: (width, height) => ({
+          width: Math.min(240, Math.floor(width * 0.9)),
+          height: Math.min(160, Math.floor(height * 0.8)),
+        }) },
         (decoded) => {
-          if (handled.current) return
-          handled.current = true
-          onDetectedRef.current(String(decoded || '').trim())
+          if (closed || handled) return
+          handled = true
+          detect(String(decoded || '').trim())
         },
         () => {},
       )
-      .catch(() => {
-        setError(t('catalog.scanCameraError'))
-      })
-
-    return () => {
-      const current = scannerRef.current
-      scannerRef.current = null
-      if (!current) return
-      current
-        .stop()
-        .then(() => current.clear())
-        .catch(() => {})
+      if (!closed) setStatus('ready')
     }
-  }, [open, t])
 
+    const started = start().catch(() => {
+      if (!closed) setStatus('error')
+    })
+    return () => {
+      closed = true
+      // Permission may still be pending when the user closes the scanner.
+      started.then(() => scanner?.isScanning && scanner.stop()).catch(() => {})
+    }
+  }, [regionId])
+
+  return (
+    <>
+      <div id={regionId} className="overflow-hidden rounded-2xl bg-black" />
+      {status === 'loading' ? <p role="status">{t('common.loading')}</p> : null}
+      {status === 'error' ? <p role="alert" className="mt-3 text-sm text-danger">{t('catalog.scanCameraError')}</p> : null}
+    </>
+  )
+}
+
+export default function BarcodeScanner({ open, onClose, onDetected }) {
+  const { t } = useTranslation()
   return (
     <Modal
       open={open}
       title={t('catalog.scan')}
       onClose={onClose}
+      raised
       footer={<Button variant="secondary" onClick={onClose}>{t('common.close')}</Button>}
     >
       <p className="mb-3 text-sm text-muted">{t('catalog.scanHint')}</p>
-      <div id={regionId} className="overflow-hidden rounded-2xl bg-black" />
-      {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
+      <Camera onDetected={onDetected} />
     </Modal>
   )
 }

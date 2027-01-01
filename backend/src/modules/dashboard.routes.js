@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { listExpenses, listInvoices, listProducts, listRepairs, listSales } from '../db/queries.js'
 import { asyncHandler } from '../utils/http.js'
 import { addDays, endOfDay, isSameDay, isSameMonth, monthKey, startOfDay, toInputDate, weekKey } from '../utils/dates.js'
-import { estimatedProfit, remainingDebt, repairAmount, stockStatus } from '../utils/money.js'
+import { deliveryDate, estimatedProfit, remainingDebt, repairAmount, repairProfit, roundTnd, stockStatus } from '../utils/money.js'
 import { isOwner } from '../utils/permissions.js'
 import { requireOwner } from '../middleware/auth.js'
 import { buildSalesReport } from '../utils/salesReport.js'
@@ -35,20 +35,14 @@ router.get(
     const salesToday = activeSales.filter((sale) => isSameDay(sale.date, now))
     const salesMonth = activeSales.filter((sale) => isSameMonth(sale.date, now))
     const expensesMonth = expenses.filter((expense) => isSameMonth(expense.date, now))
-    const activeRepairs = repairs.filter((repair) => repair.status !== 'cancelled')
-    const repairsToday = activeRepairs.filter((repair) => isSameDay(repair.date, now))
-    const repairsMonth = activeRepairs.filter((repair) => isSameMonth(repair.date, now))
+    const repairsMonth = repairs.filter((repair) => deliveryDate(repair) && isSameMonth(deliveryDate(repair), now))
+    const repairsToday = repairsMonth.filter((repair) => isSameDay(deliveryDate(repair), now))
 
     const salesTodayTotal = sumBy(salesToday, (sale) => sale.total)
     const salesMonthTotal = sumBy(salesMonth, (sale) => sale.total)
-    const repairsTodayTotal = sumBy(repairsToday, repairAmount)
-    const repairsMonthTotal = sumBy(repairsMonth, repairAmount)
-    const collections =
-      sumBy(salesMonth, (sale) => sale.paid) +
-      sumBy(
-        repairsMonth.filter((repair) => repair.status === 'delivered'),
-        repairAmount,
-      )
+    const repairsTodayTotal = roundTnd(sumBy(repairsToday, repairAmount))
+    const repairsMonthTotal = roundTnd(sumBy(repairsMonth, repairAmount))
+    const collections = roundTnd(sumBy(salesMonth, (sale) => sale.paid) + repairsMonthTotal)
     const expensesTotal = sumBy(expensesMonth, (expense) => expense.amount)
     const costMonth = sumBy(salesMonth, (sale) => sale.cost)
 
@@ -64,7 +58,7 @@ router.get(
             salesTotal: salesMonthTotal,
             costTotal: costMonth,
             expensesTotal,
-            repairsTotal: repairsMonthTotal,
+            repairsProfit: sumBy(repairsMonth, repairProfit),
           })
         : undefined,
       productsCount: products.length,
@@ -81,7 +75,8 @@ router.get(
   asyncHandler(async (req, res) => {
     const period = String(req.query.period || 'day')
     const key = /^\d{4}(-\d{2}){0,2}$/.test(req.query.key || '') ? req.query.key : undefined
-    res.json(buildSalesReport(await listSales(), { period, key }))
+    const [sales, repairs, expenses] = await Promise.all([listSales(), listRepairs(), listExpenses()])
+    res.json(buildSalesReport(sales, { period, key, repairs, expenses }))
   }),
 )
 

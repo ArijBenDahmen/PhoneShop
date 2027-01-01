@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Bell, ChevronDown, LogOut, Menu, Search, UserRound } from 'lucide-react'
+import { ChevronDown, LogOut, Menu, Search, UserRound } from 'lucide-react'
 import { useAuth } from '../app/AuthContext'
 import { pageTitleKeys } from './navItems'
 import { searchAll } from '../services/searchService'
-import { getNotifications, markAllNotificationsRead } from '../services/notificationService'
 import ConfirmDialog from '../components/ui/ConfirmDialog'
-import { cn } from '../utils/cn'
 
 export default function Header({ onOpenMobile }) {
   const { t, i18n } = useTranslation()
@@ -17,30 +15,19 @@ export default function Header({ onOpenMobile }) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
   const [searchOpen, setSearchOpen] = useState(false)
-  const [notifOpen, setNotifOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [logoutOpen, setLogoutOpen] = useState(false)
-  const [notifications, setNotifications] = useState([])
   const searchRef = useRef(null)
-  const notifRef = useRef(null)
   const profileRef = useRef(null)
 
   const titleKey = location.pathname.startsWith('/products/')
     ? 'pages.products.detailTitle'
     : location.pathname.startsWith('/sales/')
       ? 'pages.sales.detailTitle'
-      : location.pathname.startsWith('/clients/')
-        ? 'pages.clients.detailTitle'
-        : pageTitleKeys[location.pathname] || 'dashboard.title'
-  const unreadCount = notifications.filter((item) => !item.read).length
+      : pageTitleKeys[location.pathname] || 'dashboard.title'
 
   useEffect(() => {
-    getNotifications()
-      .then(setNotifications)
-      .catch(() => setNotifications([]))
-  }, [])
-
-  useEffect(() => {
+    let active = true
     const handle = setTimeout(async () => {
       if (query.trim().length < 2) {
         setResults([])
@@ -48,18 +35,20 @@ export default function Header({ onOpenMobile }) {
       }
       try {
         const data = await searchAll(query)
-        setResults(data)
+        if (active) setResults(data)
       } catch {
-        setResults([])
+        if (active) setResults([])
       }
     }, 180)
-    return () => clearTimeout(handle)
+    return () => {
+      active = false
+      clearTimeout(handle)
+    }
   }, [query])
 
   useEffect(() => {
     const onClick = (event) => {
       if (!searchRef.current?.contains(event.target)) setSearchOpen(false)
-      if (!notifRef.current?.contains(event.target)) setNotifOpen(false)
       if (!profileRef.current?.contains(event.target)) setProfileOpen(false)
     }
     document.addEventListener('mousedown', onClick)
@@ -79,7 +68,7 @@ export default function Header({ onOpenMobile }) {
 
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-surface">
-      <div className="flex min-h-16 flex-wrap items-center gap-3 px-4 py-2.5 lg:px-6">
+      <div className="flex min-h-14 flex-wrap items-center gap-1.5 px-3 py-1.5 sm:min-h-16 sm:gap-3 sm:px-4 sm:py-2.5 lg:px-6">
         <button
           type="button"
           className="rounded-2xl p-2 text-ink hover:bg-white lg:hidden"
@@ -135,7 +124,7 @@ export default function Header({ onOpenMobile }) {
           ) : null}
         </div>
 
-        <div id="page-actions" className="flex flex-wrap gap-2 empty:hidden max-xl:order-last max-xl:w-full" />
+        <div id="page-actions" className="flex flex-wrap gap-2 empty:hidden max-xl:order-last max-xl:w-full max-sm:[&>button]:grow" />
 
         <label className="hidden items-center gap-2 sm:flex">
           <span className="sr-only">{t('header.language')}</span>
@@ -156,55 +145,6 @@ export default function Header({ onOpenMobile }) {
         >
           {languageLabel === t('header.arabic') ? 'FR' : 'ع'}
         </button>
-
-        <div className="relative" ref={notifRef}>
-          <button
-            type="button"
-            className="relative rounded-lg p-2 text-ink hover:bg-slate-100"
-            onClick={() => setNotifOpen((value) => !value)}
-            aria-label={t('header.notifications')}
-          >
-            <Bell size={18} />
-            {unreadCount > 0 ? (
-              <span className="absolute end-1 top-1 h-2 w-2 rounded-full bg-danger" />
-            ) : null}
-          </button>
-          {notifOpen ? (
-            <div className="absolute end-0 mt-2 w-80 rounded-xl border border-line bg-white p-2 shadow-lg">
-              <div className="mb-1 flex items-center justify-between px-2 py-1">
-                <p className="text-sm font-medium">{t('header.notifications')}</p>
-                <button
-                  type="button"
-                  className="text-xs text-primary"
-                  onClick={async () => {
-                    try {
-                      const next = await markAllNotificationsRead()
-                      setNotifications(next)
-                    } catch {
-                      setNotifications([])
-                    }
-                  }}
-                >
-                  {t('header.markAllRead')}
-                </button>
-              </div>
-              {notifications.length === 0 ? (
-                <p className="px-3 py-4 text-sm text-muted">{t('header.noNotifications')}</p>
-              ) : (
-                notifications.map((item) => (
-                  <Link
-                    key={item.id}
-                    to={item.href}
-                    className={cn('block rounded-lg px-3 py-2 hover:bg-slate-50', !item.read && 'bg-primary-soft')}
-                    onClick={() => setNotifOpen(false)}
-                  >
-                    <p className="text-sm text-ink">{t(`notifications.${item.type}`, item.payload)}</p>
-                  </Link>
-                ))
-              )}
-            </div>
-          ) : null}
-        </div>
 
         <div className="relative" ref={profileRef}>
           <button

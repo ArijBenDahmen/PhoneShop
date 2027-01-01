@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Plus, ScanLine } from 'lucide-react'
+import { ChevronDown, Plus, ScanLine, ShoppingCart } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -10,8 +10,10 @@ import Select from '../../components/ui/Select'
 import Modal from '../../components/ui/Modal'
 import ProductThumb from '../../components/ProductThumb'
 import BarcodeScanner from '../../components/BarcodeScanner'
+import Skeleton from '../../components/ui/Skeleton'
+import { useAsync } from '../../hooks/useAsync'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { createSale } from '../../services/saleService'
-import { createClient, getClients } from '../../services/clientService'
 import { getProducts, lookupProductCode } from '../../services/productService'
 import { categoryLabel } from '../../utils/catalog'
 import { getSettings } from '../../services/settingsService'
@@ -22,6 +24,7 @@ import { useAuth } from '../../app/AuthContext'
 import { isOwner } from '../../utils/permissions'
 import Receipt from '../sales/Receipt'
 import { printReceipt } from '../sales/printReceipt'
+import { indexProducts, searchShelf } from './catalogSearch'
 
 function lineTotal(item) {
   return roundTnd(item.qty * item.price - (Number(item.discount) || 0))
@@ -34,24 +37,18 @@ function matchesCode(product, code) {
     .some((field) => String(field).toLowerCase() === value)
 }
 
-function looksLikeImei(code) {
-  return /^\d{14,16}$/.test(code)
-}
-
-function samePhone(left, right) {
-  return String(left || '').replace(/\D/g, '') === String(right || '').replace(/\D/g, '')
-}
-
 export default function PosPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const { user } = useAuth()
   const owner = isOwner(user)
   const scanRef = useRef(null)
-  const [products, setProducts] = useState([])
+  const mobile = !useMediaQuery('(min-width: 64rem)')
+  const [cartOpen, setCartOpen] = useState(false)
+  const catalog = useAsync(getProducts, [])
+  const { data: shop } = useAsync(getSettings, [])
+  const products = useMemo(() => (catalog.data || []).filter((product) => product.active !== false), [catalog.data])
   const [shelfCategory, setShelfCategory] = useState('')
-  const [clients, setClients] = useState([])
-  const [shop, setShop] = useState(null)
   const [scan, setScan] = useState('')
   const [cart, setCart] = useState([])
   const [discount, setDiscount] = useState(0)
@@ -64,65 +61,31 @@ export default function PosPage() {
   const [printMode, setPrintMode] = useState('a4')
   const [saving, setSaving] = useState(false)
   const [scanOpen, setScanOpen] = useState(false)
+  const [pendingScans, setPendingScans] = useState(0)
   const [unknownCode, setUnknownCode] = useState('')
 
-  const loadCatalog = async () => {
-    const [productList, clientList, settings] = await Promise.all([
-      getProducts(),
-      getClients(),
-      getSettings(),
-    ])
-    setProducts(productList.filter((product) => product.active !== false))
-    setClients(clientList)
-    setShop(settings)
-  }
-
   useEffect(() => {
-    loadCatalog().catch((err) => toast.error(getApiErrorMessage(err, t('common.error'))))
-  }, [t])
+    if (!receiptSale && window.matchMedia('(pointer: fine) and (hover: hover)').matches) {
+      scanRef.current?.focus({ preventScroll: true })
+    }
+  }, [receiptSale])
 
-  useEffect(() => {
-    scanRef.current?.focus()
-  }, [cart, receiptSale])
-
-  const categories = useMemo(
-    () => [...new Set(products.map((product) => product.category).filter(Boolean))],
-    [products],
-  )
   const subtotal = useMemo(() => roundTnd(cart.reduce((sum, item) => sum + lineTotal(item), 0)), [cart])
   const total = roundTnd(Math.max(0, subtotal - (owner ? Number(discount) || 0 : 0)))
   const received = credit ? Number(amountReceived) || 0 : total
   const paid = roundTnd(Math.min(received, total))
+  const needsContact = credit && paid < total
 
-  const searchHits = useMemo(() => {
-    const query = scan.trim().toLowerCase()
-    if (query.length < 1) return []
-    return products
-      .filter((product) =>
-        [product.name, product.sku, product.reference, product.barcode, product.imei, product.brand, product.model]
-          .filter(Boolean)
-          .some((field) => String(field).toLowerCase().includes(query)),
-      )
-      .slice(0, 8)
-  }, [products, scan])
-
-  const shelf = useMemo(() => {
-    const query = scan.trim().toLowerCase()
-    return products
-      .filter((product) => !shelfCategory || product.category === shelfCategory)
-      .filter(
-        (product) =>
-          !query ||
-          [product.name, product.sku, product.reference, product.barcode, product.imei, product.brand, product.model]
-            .filter(Boolean)
-            .some((field) => String(field).toLowerCase().includes(query)),
-      )
-      .slice(0, 24)
-  }, [products, scan, shelfCategory])
+  const searchIndex = useMemo(() => indexProducts(products), [products])
+  const categories = useMemo(
+    () => [...new Set(searchIndex.map((entry) => entry.category).filter(Boolean))],
+    [searchIndex],
+  )
+  const shelf = useMemo(() => searchShelf(searchIndex, scan, shelfCategory), [searchIndex, scan, shelfCategory])
 
   const addProduct = (product, scannedImei = '') => {
-    if (!product) return
-    if (product.quantity <= 0) {
+    if (!product || saving) return
+    if (product.quantity <= 0 || product.active === false) {
       toast.error(t('pos.outOfStock'))
       return
     }
@@ -134,7 +97,7 @@ export default function PosPage() {
           toast.error(t('pos.imeiAlreadyInCart'))
           return current
         }
-        if (product.imeiTracked && !scannedImei && existing.qty >= 1 && (product.imeis || []).length <= 1) {
+        if (product.imeiTracked && (!scannedImei || !existing.imeis.length)) {
           toast.error(t('catalog.imeiQuantity'))
           return current
         }
@@ -157,34 +120,40 @@ export default function PosPage() {
           price: product.salePrice,
           discount: 0,
           stock: product.quantity,
-          imei: product.imei,
+          imeiTracked: product.imeiTracked,
           imeis: scannedImei ? [scannedImei] : [],
         },
       ]
     })
-    setScan('')
+    if (window.matchMedia('(pointer: fine) and (hover: hover)').matches) scanRef.current?.focus({ preventScroll: true })
+    else scanRef.current?.blur()
   }
 
   const applyCode = async (rawCode) => {
     const code = String(rawCode || '').trim()
-    if (!code) return
+    if (!code || saving) return
+    setScan('')
+    setUnknownCode('')
+    setPendingScans((count) => count + 1)
     try {
       const result = await lookupProductCode(code)
       if (result.found) {
-        addProduct(result.product, result.matchedImei || (looksLikeImei(code) ? code : ''))
+        addProduct(result.product, result.matchedImei)
         return
       }
     } catch (err) {
       toast.error(getApiErrorMessage(err, t('common.error')))
       return
+    } finally {
+      setPendingScans((count) => count - 1)
     }
     const exact = products.find((product) => matchesCode(product, code))
     if (exact) {
-      addProduct(exact)
+      addProduct(exact, exact.imeis?.find((imei) => imei === code))
       return
     }
-    if (searchHits.length === 1 && scan.trim() === code) {
-      addProduct(searchHits[0])
+    if (shelf.length === 1 && scan.trim() === code && shelf[0].name.toLowerCase().includes(code.toLowerCase())) {
+      addProduct(shelf[0])
       return
     }
     setUnknownCode(code)
@@ -203,7 +172,7 @@ export default function PosPage() {
         const next = { ...item, ...patch }
         next.qty = Math.max(1, Number(next.qty) || 1)
         if (next.imeis?.length) next.qty = next.imeis.length
-        else if (next.imei) next.qty = 1
+        else if (next.imeiTracked) next.qty = 1
         if (next.qty > next.stock) next.qty = next.stock
         next.price = Math.max(0, Number(next.price) || 0)
         next.discount = Math.max(0, Number(next.discount) || 0)
@@ -212,35 +181,23 @@ export default function PosPage() {
     )
   }
 
-  const resolveCreditClient = async () => {
-    const name = creditForm.name.trim()
-    const phone = creditForm.phone.trim()
-    if (!name || !phone) {
-      toast.error(t('pos.creditRequired'))
-      return null
-    }
-    const existing = clients.find((client) => samePhone(client.phone, phone))
-    if (existing) return existing
-    const created = await createClient({ name, phone })
-    setClients((current) => [...current, created])
-    return created
-  }
-
   const validateSale = async () => {
     if (!cart.length) {
       toast.error(t('pos.emptyCart'))
       return
     }
+    if (needsContact && (!creditForm.name.trim() || !creditForm.phone.trim())) {
+      toast.error(t('pos.creditRequired'))
+      return
+    }
+    if (needsContact && creditForm.phone.replace(/\D/g, '').length < 8) {
+      toast.error(t('crud.phoneInvalid'))
+      return
+    }
     setSaving(true)
     try {
-      let clientId = null
-      if (credit) {
-        const client = await resolveCreditClient()
-        if (!client) return
-        clientId = client.id
-      }
       const sale = await createSale({
-        clientId,
+        ...(needsContact ? { clientName: creditForm.name.trim(), clientPhone: creditForm.phone.trim() } : {}),
         discount: owner ? Number(discount) || 0 : 0,
         amountReceived: credit ? paid : total,
         paymentMethod,
@@ -252,6 +209,7 @@ export default function PosPage() {
           imeis: item.imeis?.length ? item.imeis : undefined,
         })),
       })
+      setCartOpen(false)
       setReceiptSale(sale)
       setCart([])
       setDiscount(0)
@@ -259,14 +217,101 @@ export default function PosPage() {
       setCredit(false)
       setCreditForm({ name: '', phone: '' })
       setMoreOpen(false)
-      await loadCatalog()
+      setPaymentMethod('cash')
       toast.success(t('pos.saleSaved'))
+      await catalog.reload()
     } catch (err) {
       toast.error(getApiErrorMessage(err, t('common.error')))
     } finally {
       setSaving(false)
     }
   }
+
+  const count = cart.reduce((sum, item) => sum + item.qty, 0)
+  const checkout = (
+    <Button className="min-h-12 grow" onClick={validateSale} disabled={saving || pendingScans > 0 || !cart.length || catalog.loading || !!catalog.error}>
+      {saving ? t('crud.saving') : t(needsContact ? 'pos.validateCredit' : 'pos.paid')}
+    </Button>
+  )
+
+  const renderCart = () => (
+    <div className="space-y-4">
+      {cart.map((item) => (
+        <article key={item.productId} className="rounded-lg bg-soft p-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className="min-w-0 font-semibold [overflow-wrap:anywhere]">{item.name}</p>
+            <Button size="sm" variant="ghost" onClick={() => {
+              if (cart.length === 1) setCartOpen(false)
+              setCart((current) => current.filter((row) => row.productId !== item.productId))
+            }}>
+              {t('pos.remove')}
+            </Button>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Button variant="secondary" aria-label={t('pos.less')} onClick={() => updateLine(item.productId, { qty: item.qty - 1 })} disabled={item.qty <= 1 || !!item.imeis.length}>−</Button>
+            <span className="min-w-6 text-center font-bold">{item.qty}</span>
+            <Button variant="secondary" aria-label={t('pos.moreQty')} onClick={() => updateLine(item.productId, { qty: item.qty + 1 })} disabled={item.qty >= item.stock || item.imeiTracked}>
+              <Plus size={14} />
+            </Button>
+            <span className="ms-auto font-bold">{formatCurrency(lineTotal(item), i18n.language)}</span>
+          </div>
+          {owner && moreOpen ? (
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <Input label={t('crud.price')} type="number" step="0.001" value={item.price} onChange={(event) => updateLine(item.productId, { price: event.target.value })} />
+              <Input label={t('pos.lineDiscount')} type="number" step="0.001" value={item.discount} onChange={(event) => updateLine(item.productId, { discount: event.target.value })} />
+            </div>
+          ) : null}
+        </article>
+      ))}
+      <Button variant="secondary" className="w-full" aria-expanded={moreOpen} onClick={() => setMoreOpen((value) => !value)}>
+        {t(owner ? 'pos.options' : 'pos.paymentOptions')} <ChevronDown size={16} className={moreOpen ? 'rotate-180' : ''} />
+      </Button>
+      {moreOpen ? (
+        <div className="space-y-3">
+          {owner ? (
+            <Input label={t('pos.globalDiscount')} type="number" step="0.001" value={discount} onChange={(event) => setDiscount(event.target.value)} />
+          ) : null}
+          <Select label={t('pos.paymentMethod')} value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}>
+            <option value="cash">{t('pos.method.cash')}</option>
+            <option value="card">{t('pos.method.card')}</option>
+            <option value="transfer">{t('pos.method.transfer')}</option>
+            <option value="other">{t('pos.method.other')}</option>
+          </Select>
+          <label className="flex items-center gap-3 rounded-lg bg-soft px-4 py-3 text-sm font-semibold">
+            <input
+              type="checkbox"
+              className="size-5 accent-primary"
+              checked={credit}
+              onChange={(event) => {
+                setCredit(event.target.checked)
+                if (!event.target.checked) setAmountReceived('')
+              }}
+            />
+            {t('pos.credit')}
+          </label>
+        </div>
+      ) : null}
+      {credit ? (
+        <div className="space-y-3">
+          <Input label={t('pos.amountReceived')} type="number" step="0.001" placeholder="0" value={amountReceived} onChange={(event) => setAmountReceived(event.target.value)} />
+          <p className="text-sm font-semibold">{t('pos.remainingDue')} : {formatCurrency(total - paid, i18n.language)}</p>
+          {needsContact && (
+            <>
+              <Input label={t('pos.creditName')} aria-required value={creditForm.name} onChange={(event) => setCreditForm({ ...creditForm, name: event.target.value })} />
+              <Input label={t('pos.creditPhone')} aria-required type="tel" dir="ltr" value={creditForm.phone} onChange={(event) => setCreditForm({ ...creditForm, phone: event.target.value })} />
+            </>
+          )}
+        </div>
+      ) : null}
+    </div>
+  )
+
+  const totalLabel = (
+    <div className="flex flex-col justify-center">
+      <span className="text-xs text-muted">{t('pos.total')}</span>
+      <strong>{formatCurrency(total, i18n.language)}</strong>
+    </div>
+  )
 
   return (
     <div>
@@ -280,21 +325,18 @@ export default function PosPage() {
             </Button>
           }
         />
-        <div className="grid gap-6 lg:grid-cols-[1fr_330px]">
-          <section className="space-y-4">
-            <form onSubmit={onScanSubmit} className="">
-              <div>
-                <div className="min-w-0 flex-1">
-                  <Input
-                    ref={scanRef}
-                    label={t('catalog.scan')}
-                    value={scan}
-                    onChange={(event) => setScan(event.target.value)}
-                    placeholder={t('pos.scanPlaceholder')}
-                    autoComplete="off"
-                  />
-                </div>
-              </div>
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_330px]">
+          <section className="min-w-0 space-y-3 max-lg:pb-20">
+            <form onSubmit={onScanSubmit}>
+              <Input
+                ref={scanRef}
+                aria-label={t('pos.scanLabel')}
+                value={scan}
+                onChange={(event) => { setScan(event.target.value); setUnknownCode('') }}
+                placeholder={t('pos.scanPlaceholder')}
+                enterKeyHint="search"
+                autoComplete="off"
+              />
             </form>
 
             {unknownCode ? (
@@ -309,7 +351,7 @@ export default function PosPage() {
               </div>
             ) : null}
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex gap-2 overflow-x-auto py-1 lg:flex-wrap">
               {[
                 ['', t('catalog.allCategories')],
                 ...categories.map((item) => [item, categoryLabel(item, t)]),
@@ -319,30 +361,36 @@ export default function PosPage() {
                   type="button"
                   aria-pressed={shelfCategory === value}
                   onClick={() => setShelfCategory(value)}
-                  className={`min-h-11 rounded-lg border px-4 text-sm font-semibold ${shelfCategory === value ? 'accent border-ink' : 'border-line bg-white hover:bg-soft'}`}
+                  className={`min-h-11 shrink-0 rounded-lg border px-3 text-sm font-semibold ${shelfCategory === value ? 'accent border-ink' : 'border-line bg-white hover:bg-soft'}`}
                 >
                   {label}
                 </button>
               ))}
             </div>
 
+            {catalog.error ? (
+              <Button variant="secondary" onClick={catalog.reload}>{t('common.retry')}</Button>
+            ) : catalog.loading ? <Skeleton className="h-40" /> : !shelf.length && !unknownCode ? (
+              <p className="py-4 text-sm text-muted">{t('header.searchEmpty')}</p>
+            ) : null}
             <ul className="border-t border-line">
-              {shelf.map((product) => (
+              {!catalog.error && !catalog.loading && shelf.map((product) => (
                 <li key={product.id}>
                   <button
                     type="button"
-                    onClick={() => addProduct(product)}
-                    className="flex w-full items-center gap-3 border-b border-line py-3 text-start hover:bg-side active:bg-soft"
+                    disabled={saving || product.quantity <= 0}
+                    onClick={() => { setScan(''); addProduct(product) }}
+                    className="flex w-full items-center gap-2 border-b border-line py-3 text-start hover:bg-side active:bg-soft sm:gap-3"
                   >
-                    <ProductThumb product={product} />
+                    <ProductThumb />
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-2 text-sm font-bold text-ink">{product.name}</span>
                       <span className={`block text-xs ${product.quantity > 0 ? 'text-muted' : 'text-danger'}`}>
-                        {t('crud.quantity')} : {product.quantity}
+                        {product.quantity > 0 ? `${t('crud.quantity')} : ${product.quantity}` : t('status.out')}
                       </span>
                     </span>
                     <span className="text-sm font-bold text-ink">{formatCurrency(product.salePrice, i18n.language)}</span>
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line max-sm:hidden">
                       <Plus size={18} />
                     </span>
                   </button>
@@ -351,93 +399,34 @@ export default function PosPage() {
             </ul>
           </section>
 
-          <aside className="space-y-4 self-start border-line lg:sticky lg:top-24 lg:border-s lg:ps-5">
-            {!cart.length ? (
-              <p className="flex items-center justify-center gap-2 p-6 text-sm text-muted">
-                <ScanLine size={16} />
-                {t('pos.emptyCart')}
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {cart.map((item) => (
-                  <article key={item.productId} className="rounded-2xl bg-soft p-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="font-semibold">{item.name}</p>
-                      <Button size="sm" variant="ghost" onClick={() => setCart((current) => current.filter((row) => row.productId !== item.productId))}>
-                        {t('pos.remove')}
-                      </Button>
-                    </div>
-                    <div className="mt-2 flex items-center gap-2">
-                      <Button size="sm" variant="secondary" onClick={() => updateLine(item.productId, { qty: item.qty - 1 })} disabled={item.qty <= 1}>−</Button>
-                      <span className="min-w-8 text-center font-bold">{item.qty}</span>
-                      <Button size="sm" variant="secondary" onClick={() => updateLine(item.productId, { qty: item.qty + 1 })}>
-                        <Plus size={14} />
-                      </Button>
-                      <span className="ms-auto font-bold">{formatCurrency(lineTotal(item), i18n.language)}</span>
-                    </div>
-                    {owner && moreOpen ? (
-                      <div className="mt-2 grid grid-cols-2 gap-2">
-                        <Input label={t('crud.price')} type="number" step="0.001" value={item.price} onChange={(event) => updateLine(item.productId, { price: event.target.value })} />
-                        <Input label={t('pos.lineDiscount')} type="number" step="0.001" value={item.discount} onChange={(event) => updateLine(item.productId, { discount: event.target.value })} />
-                      </div>
-                    ) : null}
-                  </article>
-                ))}
+          {mobile ? (
+            cart.length > 0 && (
+              <div className="fixed inset-x-0 bottom-[var(--bottom-nav)] z-20 border-t border-line bg-surface px-4 py-2">
+                <Button className="min-h-12 w-full" onClick={() => setCartOpen(true)}>
+                  <ShoppingCart size={20} />
+                  {t('pos.cart')} ({count}) · {formatCurrency(total, i18n.language)}
+                </Button>
               </div>
-            )}
-
-            <p className="flex items-center justify-between border-y border-line py-3 text-xl font-extrabold">
-              <span>{t('pos.total')}</span>
-              <span>{formatCurrency(total, i18n.language)}</span>
-            </p>
-
-            <Button className="h-14 w-full text-lg" onClick={validateSale} disabled={saving || !cart.length}>
-              {saving ? t('crud.saving') : t('pos.paid')}
-            </Button>
-            <Button variant="secondary" className="w-full" onClick={() => setMoreOpen((value) => !value)}>
-              {t('pos.more')}
-            </Button>
-
-            {moreOpen ? (
-              <div className="space-y-3">
-                {owner ? (
-                  <Input label={t('pos.globalDiscount')} type="number" step="0.001" value={discount} onChange={(event) => setDiscount(event.target.value)} />
-                ) : null}
-                <Select label={t('pos.paymentMethod')} value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}>
-                  <option value="cash">{t('pos.method.cash')}</option>
-                  <option value="card">{t('pos.method.card')}</option>
-                  <option value="transfer">{t('pos.method.transfer')}</option>
-                  <option value="other">{t('pos.method.other')}</option>
-                </Select>
-                <label className="flex items-center gap-3 rounded-2xl bg-soft px-4 py-3 text-sm font-semibold">
-                  <input
-                    type="checkbox"
-                    checked={credit}
-                    onChange={(event) => {
-                      setCredit(event.target.checked)
-                      if (!event.target.checked) setAmountReceived('')
-                    }}
-                  />
-                  {t('pos.credit')}
-                </label>
-                {credit ? (
-                  <>
-                    <Input label={t('pos.creditName')} value={creditForm.name} onChange={(event) => setCreditForm({ ...creditForm, name: event.target.value })} />
-                    <Input label={t('pos.creditPhone')} value={creditForm.phone} onChange={(event) => setCreditForm({ ...creditForm, phone: event.target.value })} />
-                    <Input
-                      label={t('pos.amountReceived')}
-                      type="number"
-                      step="0.001"
-                      value={amountReceived}
-                      onChange={(event) => setAmountReceived(event.target.value)}
-                    />
-                  </>
-                ) : null}
-              </div>
-            ) : null}
-          </aside>
+            )
+          ) : (
+            <aside className="sticky top-24 space-y-4 self-start border-s border-line ps-5">
+              {cart.length ? renderCart() : <p className="p-6 text-center text-sm text-muted">{t('pos.emptyCart')}</p>}
+              <div className="flex gap-4">{totalLabel}{checkout}</div>
+            </aside>
+          )}
         </div>
       </div>
+
+      {mobile && cartOpen && cart.length > 0 && (
+        <Modal
+          open
+          title={`${t('pos.cart')} (${count})`}
+          onClose={() => setCartOpen(false)}
+          footer={<>{totalLabel}{checkout}</>}
+        >
+          {renderCart()}
+        </Modal>
+      )}
 
       <Modal
         open={Boolean(receiptSale)}

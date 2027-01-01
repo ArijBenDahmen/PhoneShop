@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { cn } from '../../utils/cn'
 
 export default function Input({
@@ -10,18 +11,25 @@ export default function Input({
   ref,
   ...props
 }) {
-  const inputId = id || props.name
+  const uid = useId()
+  const inputId = id || props.name || uid
+  const inputMode = props.type !== 'number' ? undefined
+    : props.step && Number(props.step) !== 1 ? 'decimal'
+    : Number(props.min) >= 0 ? 'numeric' : undefined
 
   return (
-    <label className="block space-y-1.5" htmlFor={inputId}>
-      {label ? <span className="text-sm font-medium text-ink">{label}</span> : null}
+    <label className="block min-w-0 space-y-1.5" htmlFor={inputId}>
+      {label ? <span className="block text-sm font-semibold text-ink">{label}{props['aria-required'] && <span aria-hidden="true" className="text-danger"> *</span>}</span> : null}
       <span className="relative block">
         <input
           ref={ref}
           id={inputId}
+          inputMode={inputMode}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error || hint ? uid + '-help' : undefined}
           className={cn(
-            'h-12 w-full rounded-2xl border bg-white/80 shadow-sm px-4 text-sm text-ink outline-none transition-colors placeholder:text-muted',
-            error ? 'border-danger focus:border-danger' : 'border-line focus:border-primary',
+            'h-12 w-full min-w-0 rounded-lg border bg-white px-3 text-base text-ink outline-none transition-colors placeholder:text-muted focus:ring-2 sm:text-sm',
+            error ? 'border-danger focus:ring-danger/15' : 'border-stone-300 focus:border-primary focus:ring-primary/10',
             endAdornment ? 'pe-11' : '',
             className,
           )}
@@ -31,8 +39,7 @@ export default function Input({
           <span className="absolute inset-y-0 end-0 flex items-center pe-2">{endAdornment}</span>
         ) : null}
       </span>
-      {error ? <span className="text-xs text-danger">{error}</span> : null}
-      {!error && hint ? <span className="text-xs text-muted">{hint}</span> : null}
+      {error || hint ? <span id={uid + '-help'} className={cn('block text-xs', error ? 'text-danger' : 'text-muted')}>{error || hint}</span> : null}
     </label>
   )
 }

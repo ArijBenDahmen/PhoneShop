@@ -15,7 +15,7 @@ process.env.JWT_SECRET = process.env.JWT_SECRET || 'sale-stock-test-secret'
 
 const { createApp } = await import('../app.js')
 const { connectDb, disconnectDb } = await import('../db/connection.js')
-const { Client, Product, Repair, Setting, StockMovement, Store, Supplier, User } = await import('../db/models.js')
+const { Client, Product, Repair, Sale, Setting, StockMovement, Store, Supplier, User } = await import('../db/models.js')
 
 const STORE_A = 'st_sale_a'
 const STORE_B = 'st_sale_b'
@@ -33,6 +33,7 @@ async function cleanup() {
     Supplier.deleteMany(filter),
     Client.deleteMany(filter),
     Repair.deleteMany(filter),
+    Sale.deleteMany(filter),
     Setting.deleteMany({ $or: [{ storeId: { $in: [STORE_A, STORE_B] } }, { _id: { $in: [STORE_A, STORE_B] } }] }),
     Store.deleteMany({ _id: { $in: [STORE_A, STORE_B] } }),
   ])
@@ -225,6 +226,8 @@ test('un code inconnu est signalé, le stock baisse après la vente, le proprié
     }),
   })
   assert.equal(sale.status, 201)
+  assert.equal(sale.body.clientId, null)
+  assert.equal(sale.body.clientName, '')
   const afterSale = await api(owner.body.token, `/api/products/${created.body.id}`)
   assert.equal(afterSale.body.quantity, beforeSale - 1)
 
@@ -322,4 +325,84 @@ test('une réparation crée ou retrouve le client par son numéro dans la même 
   const completed = await send(staff, 'PUT', `/api/repairs/${old.body.id}`, { clientName: 'Ancien client', clientPhone: '55000111' })
   assert.equal(completed.body.clientId, legacy.body.id)
   assert.equal(completed.body.clientPhone, '55000111')
+})
+
+test('crédit sans annuaire : contact limité à la boutique et à la vente à crédit', async () => {
+  const owner = (await login('OwnerSaleA')).body.token
+  const staff = (await login('StaffSaleA')).body.token
+  const other = (await login('OwnerSaleB')).body.token
+  const post = (token, path, body) => api(token, path, { method: 'POST', body: JSON.stringify(body) })
+  const foreign = await post(other, '/api/clients', { name: 'Autre contact', phone: '99887766' })
+  assert.equal(foreign.status, 201)
+  const product = await post(owner, '/api/products', {
+    name: 'Support bureau', category: 'Support', purchasePrice: 5, salePrice: 20, quantity: 2,
+  })
+  assert.equal(product.status, 201)
+  const credit = {
+    items: [{ productId: product.body.id, qty: 1 }],
+    amountReceived: 5, clientName: 'ContactCredit', clientPhone: '99 887 766',
+  }
+  const invalid = await post(staff, '/api/sales', { ...credit, clientPhone: '12' })
+  assert.equal(invalid.status, 400)
+  const sale = await post(staff, '/api/sales', credit)
+  assert.equal(sale.status, 201)
+  assert.ok(sale.body.clientId)
+  assert.notEqual(sale.body.clientId, foreign.body.id)
+  assert.equal(sale.body.remainingDue, 15)
+  const detail = await api(staff, `/api/sales/${sale.body.id}`)
+  assert.equal(detail.body.clientPhone, credit.clientPhone)
+  const second = await post(staff, '/api/sales', { ...credit, clientPhone: '+21699887766' })
+  assert.equal(second.body.clientId, sale.body.clientId)
+  const search = await api(staff, '/api/search?q=ContactCredit')
+  assert.equal(search.status, 200)
+  assert.ok(search.body.some((item) => item.type === 'sale'))
+  assert.ok(search.body.every((item) => item.type !== 'client' && !item.href.startsWith('/clients')))
+})
+
+test('livraison unique, correction, réouverture et isolation du bénéfice de réparation', async () => {
+  const owner = (await login('OwnerSaleB')).body.token
+  const staff = (await login('StaffSaleA')).body.token
+  const send = (method, path, body, token = owner) => api(token, path, { method, body: JSON.stringify(body) })
+  const report = async () => (await api(owner, '/api/dashboard/sales-report?period=day')).body.summary
+  const created = await send('POST', '/api/repairs', {
+    clientName: 'Test', device: 'A15', issue: 'Écran', estimatedCost: 100, partsCost: 30, status: 'ready',
+  })
+  assert.equal(created.status, 201)
+  const path = `/api/repairs/${created.body.id}`
+  await Repair.updateOne({ _id: created.body.id, storeId: STORE_B }, { date: '2020-01-01T10:00:00Z' })
+  assert.equal((await report()).profit, 0)
+  const delivered = await send('PUT', path, { status: 'delivered', finalCost: 95 })
+  assert.equal(delivered.status, 200)
+  assert.ok(delivered.body.deliveredAt)
+  assert.equal((await report()).profit, 65)
+  const repeated = await send('PATCH', `${path}/status`, { status: 'delivered' })
+  assert.equal(repeated.body.deliveredAt, delivered.body.deliveredAt)
+  assert.equal((await report()).profit, 65)
+  await send('PUT', path, { finalCost: 85 })
+  const monthly = (await api(owner, '/api/reports/summary')).body
+  assert.equal(monthly.repairsTotal, 85)
+  assert.equal(monthly.collections, 85)
+  assert.equal(monthly.estimatedProfit, 55)
+  assert.equal((await api(owner, '/api/dashboard/stats')).body.estimatedProfit, 55)
+  assert.equal((await report()).profit, 55)
+  assert.equal((await api(staff, path)).status, 404)
+  assert.equal((await api(staff, '/api/dashboard/sales-report')).status, 403)
+  assert.equal((await send('PATCH', `${path}/status`, { status: 'ready' })).body.deliveredAt, null)
+  assert.equal((await report()).profit, 0)
+  await send('PATCH', `${path}/status`, { status: 'delivered' })
+  assert.equal((await report()).profit, 55)
+  await send('PUT', path, { status: 'cancelled' })
+  assert.equal((await report()).profit, 0)
+  const direct = await send('POST', '/api/repairs', {
+    clientName: 'Test', device: 'A15', issue: 'Batterie', estimatedCost: 40, status: 'delivered',
+  })
+  assert.equal(direct.body.deliveredAt, direct.body.date)
+  assert.equal((await report()).profit, 40)
+  const other = await send('POST', '/api/repairs', {
+    clientName: 'Test', device: 'A15', issue: 'Batterie', estimatedCost: 99, status: 'delivered',
+  }, staff)
+  assert.equal(other.status, 201)
+  assert.equal(other.body.partsCost, undefined)
+  assert.equal((await send('PUT', `/api/repairs/${other.body.id}`, { partsCost: 5 }, staff)).status, 403)
+  assert.equal((await report()).profit, 40)
 })

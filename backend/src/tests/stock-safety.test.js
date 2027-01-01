@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import dotenv from 'dotenv'
+import { mapProduct } from '../db/mappers.js'
+import { stockStatus } from '../utils/money.js'
 
 dotenv.config()
 if (!process.env.MONGODB_URI) throw new Error('MONGODB_URI manquant')
@@ -33,6 +35,19 @@ before(async () => {
 after(async () => {
   await clean()
   await disconnectDb()
+})
+
+test('stock faible de 1 à 5 inclus, même pour les anciens produits', () => {
+  for (const minQuantity of [undefined, 0, 2, 5]) {
+    for (const [quantity, expected] of [[0, 'out'], [1, 'low'], [4, 'low'], [5, 'low'], [6, 'ok']]) {
+      const row = { quantity, minQuantity }
+      assert.equal(stockStatus(row), expected)
+      assert.equal(mapProduct(row).stockStatus, expected)
+      assert.equal(mapProduct(row).minQuantity, 5)
+    }
+  }
+  assert.equal(stockStatus({ quantity: 8, minQuantity: 8 }), 'low')
+  assert.equal(stockStatus({ quantity: 9, minQuantity: 8 }), 'ok')
 })
 
 test('des ventes simultanées ne vendent pas plus que le stock', async () => {

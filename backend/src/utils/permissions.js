@@ -8,6 +8,12 @@ export function publicProduct(product, user) {
   return rest
 }
 
+export function publicRepair(repair, user) {
+  if (!repair || isOwner(user)) return repair
+  const { partsCost, ...rest } = repair
+  return rest
+}
+
 export function publicSale(sale, user) {
   if (!sale || isOwner(user)) return sale
   const { cost, profit, items, ...rest } = sale

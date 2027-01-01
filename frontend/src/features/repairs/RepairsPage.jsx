@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus, Wrench } from 'lucide-react'
@@ -16,6 +16,8 @@ import Badge, { statusTone } from '../../components/ui/Badge'
 import Skeleton from '../../components/ui/Skeleton'
 import RowActions from '../../components/ui/RowActions'
 import { useAsync } from '../../hooks/useAsync'
+import { useAuth } from '../../app/AuthContext'
+import { isOwner } from '../../utils/permissions'
 import { createRepair, getRepairs, updateRepair } from '../../services/repairService'
 import { formatCurrency, formatDateTime } from '../../utils/format'
 import { repairAmount } from '../../utils/calculations'
@@ -24,7 +26,7 @@ import { filterRows } from '../shared/filterRows'
 
 const statuses = ['pending', 'in_progress', 'ready', 'delivered', 'cancelled']
 
-const emptyValues = { clientName: '', clientPhone: '', device: '', issue: '', status: 'pending', estimatedCost: 0 }
+const emptyValues = { clientName: '', clientPhone: '', device: '', issue: '', status: 'pending', price: '', partsCost: '' }
 
 function contactChanged(repair, values) {
   if (!repair) return true
@@ -34,6 +36,8 @@ function contactChanged(repair, values) {
 
 export default function RepairsPage() {
   const { t, i18n } = useTranslation()
+  const { user } = useAuth()
+  const owner = isOwner(user)
   const [searchParams, setSearchParams] = useSearchParams()
   const { data, loading, error, reload } = useAsync(() => getRepairs(), [])
   const [query, setQuery] = useState('')
@@ -46,10 +50,11 @@ export default function RepairsPage() {
       z.object({
         clientName: z.string().trim().min(1, t('crud.required')),
         clientPhone: z.string().trim(),
-        device: z.string().min(1, t('crud.required')),
-        issue: z.string().min(1, t('crud.required')),
+        device: z.string().trim().min(1, t('crud.required')),
+        issue: z.string().trim().min(1, t('crud.required')),
         status: z.string().min(1),
-        estimatedCost: z.coerce.number().nonnegative(),
+        price: z.coerce.number().nonnegative(t('catalog.priceInvalid')),
+        partsCost: z.coerce.number().nonnegative(t('catalog.priceInvalid')),
       }).superRefine((values, ctx) => {
         // une ancienne réparation sans numéro reste modifiable
         if (contactChanged(editing, values) && values.clientPhone.replace(/\D/g, '').length < 8) {
@@ -59,10 +64,11 @@ export default function RepairsPage() {
     [editing, t],
   )
 
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm({
+  const { register, handleSubmit, reset, control, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(schema),
     defaultValues: emptyValues,
   })
+  const status = useWatch({ control, name: 'status' })
 
   useEffect(() => {
     if (searchParams.get('new') !== '1') return
@@ -74,12 +80,18 @@ export default function RepairsPage() {
 
   const onSubmit = async (values) => {
     try {
+      const { clientName, clientPhone, price, partsCost, ...rest } = values
+      const payload = {
+        ...rest,
+        ...(values.status === 'delivered' || editing?.finalCost != null ? { finalCost: price } : { estimatedCost: price }),
+        ...(owner ? { partsCost } : {}),
+        ...(contactChanged(editing, values) ? { clientName, clientPhone } : {}),
+      }
       if (editing) {
-        const { clientName, clientPhone, ...rest } = values
-        await updateRepair(editing.id, contactChanged(editing, values) ? { ...rest, clientName, clientPhone } : rest)
+        await updateRepair(editing.id, payload)
         toast.success(t('crud.updated'))
       } else {
-        await createRepair(values)
+        await createRepair(payload)
         toast.success(t('crud.created'))
       }
       setOpen(false)
@@ -131,7 +143,8 @@ export default function RepairsPage() {
               device: row.device,
               issue: row.issue,
               status: row.status,
-              estimatedCost: row.estimatedCost,
+              price: row.finalCost ?? row.estimatedCost ?? 0,
+              partsCost: row.partsCost || '',
             })
             setOpen(true)
           }}
@@ -174,7 +187,7 @@ export default function RepairsPage() {
 
       <Modal
         open={open}
-        title={editing ? t('crud.edit') : t('crud.add')}
+        title={editing ? t('crud.editRepair') : t('dashboard.newRepair')}
         onClose={() => setOpen(false)}
         footer={
           <>
@@ -184,16 +197,30 @@ export default function RepairsPage() {
         }
       >
         <form className="grid gap-3" onSubmit={handleSubmit(onSubmit)}>
-          <Input label={t('crud.clientName')} autoComplete="off" error={errors.clientName?.message} {...register('clientName')} />
-          <Input label={t('crud.clientPhone')} type="tel" autoComplete="off" error={errors.clientPhone?.message} {...register('clientPhone')} />
-          <Input label={t('crud.device')} error={errors.device?.message} {...register('device')} />
-          <Input label={t('crud.issue')} error={errors.issue?.message} {...register('issue')} />
+          <div className="grid gap-3 border-b border-line pb-4 sm:grid-cols-2">
+            <Input label={t('crud.clientName')} aria-required autoComplete="off" error={errors.clientName?.message} {...register('clientName')} />
+            <Input label={t('crud.clientPhone')} aria-required={!editing || Boolean(editing.clientPhone)} type="tel" dir="ltr" autoComplete="off" placeholder="22 123 456" error={errors.clientPhone?.message} {...register('clientPhone')} />
+          </div>
+          <Input label={t('crud.device')} aria-required placeholder="Samsung Galaxy A15" error={errors.device?.message} {...register('device')} />
+          <Input label={t('crud.issue')} aria-required placeholder={t('crud.issueExample')} error={errors.issue?.message} {...register('issue')} />
           <Select label={t('table.status')} {...register('status')}>
             {statuses.map((status) => (
               <option key={status} value={status}>{t(`status.${status}`)}</option>
             ))}
           </Select>
-          <Input label={t('crud.estimatedCost')} type="number" step="0.001" {...register('estimatedCost')} />
+          <div className={owner ? 'grid gap-3 sm:grid-cols-2' : ''}>
+            <Input
+              label={`${t(status === 'delivered' ? 'crud.repairPrice' : 'crud.estimatedCost')} (${t('common.currency')})`}
+              type="number" step="0.001" placeholder="0" error={errors.price?.message} {...register('price')}
+            />
+            {owner && (
+              <Input
+                label={`${t('crud.partsCost')} (${t('common.currency')})`}
+                type="number" step="0.001" placeholder="0" error={errors.partsCost?.message} {...register('partsCost')}
+              />
+            )}
+          </div>
+          {owner && <p className="text-xs leading-5 text-muted">{t('crud.repairProfitHint')}</p>}
         </form>
       </Modal>
     </div>

@@ -103,6 +103,12 @@ export default function SaleDetailPage() {
           <Badge>{t(`pos.method.${data.paymentMethod || 'cash'}`)}</Badge>
         </div>
 
+        {data.clientPhone && (
+          <p className="mb-4 text-sm font-semibold">
+            {data.clientName} · <bdi dir="ltr">{data.clientPhone}</bdi>
+          </p>
+        )}
+
         <div className="mb-6 grid gap-3 rounded-lg border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
           <p>{t('table.date')}: {formatDateTime(data.date, i18n.language)}</p>
           <p>{t('pos.total')}: {formatCurrency(data.total, i18n.language)}</p>

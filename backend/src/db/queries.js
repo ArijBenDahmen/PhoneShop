@@ -25,7 +25,8 @@ import {
   mapSupplier,
   mapUser,
 } from './mappers.js'
-import { currentStoreId, tenantFilter } from '../tenant.js'
+import { tenantFilter } from '../tenant.js'
+import { storeSettingsFilter } from './storeSettings.js'
 import { nextReference, referenceNumber } from '../utils/ids.js'
 
 export async function getUserById(id) {
@@ -126,8 +127,7 @@ export async function listNotifications() {
 }
 
 export async function getSettings() {
-  const storeId = currentStoreId()
-  return mapSettings(await Setting.findOne(tenantFilter({ _id: storeId })).lean())
+  return mapSettings(await Setting.findOne(storeSettingsFilter()).lean())
 }
 
 export async function countCollection(model) {

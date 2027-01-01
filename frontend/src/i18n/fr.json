@@ -15,10 +15,8 @@
     "pos": "Caisse",
     "sales": "Ventes",
     "repairs": "Réparations",
-    "clients": "Clients",
     "suppliers": "Fournisseurs",
     "purchases": "Achats",
-    "expenses": "Dépenses",
     "reports": "Rapports",
     "settings": "Paramètres",
     "collapse": "Réduire le menu",
@@ -28,7 +26,7 @@
     "shop": "Boutique"
   },
   "header": {
-    "searchPlaceholder": "Rechercher un produit, client, vente…",
+    "searchPlaceholder": "Produit, vente ou réparation…",
     "searchEmpty": "Aucun résultat",
     "searchHint": "Tapez au moins 2 caractères",
     "language": "Langue",
@@ -156,7 +154,6 @@
     "repairsToday": "Réparations du jour",
     "repairsMonth": "Réparations du mois",
     "collections": "Encaissements",
-    "expenses": "Dépenses",
     "estimatedProfit": "Bénéfice estimé",
     "productsCount": "Produits",
     "lowStock": "Stock faible",
@@ -178,7 +175,6 @@
     "newProduct": "Nouveau produit",
     "addProduct": "Ajouter produit",
     "newRepair": "Nouvelle réparation",
-    "recordExpense": "Enregistrer dépense",
     "viewAll": "Tout voir",
     "noSales": "Aucune vente récente",
     "noRepairs": "Aucune réparation récente",
@@ -252,13 +248,6 @@
       "emptyTitle": "Aucune réparation",
       "emptyDescription": "Créez une fiche de réparation pour suivre un appareil."
     },
-    "clients": {
-      "title": "Clients",
-      "subtitle": "Fichier clients de la boutique",
-      "emptyTitle": "Aucun client",
-      "emptyDescription": "Ajoutez un client pour l'associer aux ventes et réparations.",
-      "detailTitle": "Fiche client"
-    },
     "suppliers": {
       "title": "Fournisseurs",
       "subtitle": "Partenaires et contacts d'achat",
@@ -270,12 +259,6 @@
       "subtitle": "Réceptions fournisseurs et paiements",
       "emptyTitle": "Aucun achat",
       "emptyDescription": "Enregistrez un achat pour augmenter le stock."
-    },
-    "expenses": {
-      "title": "Dépenses",
-      "subtitle": "Charges de la boutique",
-      "emptyTitle": "Aucune dépense",
-      "emptyDescription": "Enregistrez une dépense pour suivre les charges du mois."
     },
     "reports": {
       "title": "Rapports",
@@ -293,6 +276,9 @@
   "crud": {
     "add": "Ajouter",
     "edit": "Modifier",
+    "editProduct": "Modifier le produit",
+    "editRepair": "Modifier la réparation",
+    "issueExample": "Ex. : écran cassé",
     "delete": "Supprimer",
     "save": "Enregistrer",
     "saving": "Enregistrement…",
@@ -343,7 +329,6 @@
     "marketing": "Publicité",
     "updatePayment": "Mettre à jour le paiement",
     "updateStatus": "Changer le statut",
-    "needClient": "Ajoutez d'abord un client.",
     "clientName": "Nom du client",
     "clientPhone": "Numéro de téléphone",
     "phoneInvalid": "Indiquez un numéro valide (8 chiffres minimum).",
@@ -362,7 +347,6 @@
   },
   "search": {
     "product": "Produit",
-    "client": "Client",
     "sale": "Vente",
     "repair": "Réparation"
   },
@@ -383,6 +367,9 @@
     "photoTooLarge": "La photo est trop lourde. Réessayez.",
     "moreDetails": "Plus de détails",
     "scan": "Scanner",
+    "scanProduct": "Scanner un produit",
+    "scanOptional": "Facultatif. Le scan remplit le formulaire.",
+    "scanCode": "Code scanné : {{code}}",
     "scanHint": "Placez le code-barres ou l’IMEI devant la caméra.",
     "scanCameraError": "Impossible d’ouvrir la caméra.",
     "scanFound": "Produit trouvé.",
@@ -399,6 +386,7 @@
     "addStockTitle": "Ajouter du stock",
     "stockAdded": "Stock ajouté.",
     "imeiUnit": "IMEI de l’unité",
+    "stockQuantityInvalid": "Saisissez un nombre entier à partir de 1.",
     "user": "Utilisateur",
     "purchasePricePending": "À compléter par le propriétaire",
     "purchasePriceOptional": "Facultatif. À compléter par le propriétaire.",
@@ -461,6 +449,7 @@
     "next": "Suivant",
     "priceInvalid": "Le prix ne peut pas être négatif.",
     "quantityInvalid": "La quantité doit être un entier positif ou nul.",
+    "thresholdInvalid": "Le seuil de stock faible doit être d’au moins {{min}} unités.",
     "imeiQuantity": "Un produit avec IMEI ne peut avoir qu'une quantité de 0 ou 1.",
     "reasonSale": "Vente",
     "reasonPurchase": "Achat",
@@ -474,6 +463,12 @@
   },
   "pos": {
     "scanLabel": "Recherche / scanner USB",
+    "cart": "Panier",
+    "options": "Paiement, crédit et remises",
+    "paymentOptions": "Paiement et crédit",
+    "less": "Diminuer la quantité",
+    "moreQty": "Augmenter la quantité",
+    "validateCredit": "Valider le crédit",
     "scanHint": "Le champ reste prêt : scannez un code puis validez avec Entrée.",
     "scanPlaceholder": "Code-barres, IMEI, référence ou nom",
     "productNotFound": "Aucun produit trouvé pour ce code.",
@@ -498,7 +493,6 @@
       "other": "Autre"
     },
     "walkIn": "Client comptoir",
-    "quickClient": "Création rapide",
     "clientRequired": "Un client est obligatoire s'il reste un montant dû.",
     "validate": "Valider la vente",
     "paid": "Payé",
@@ -524,12 +518,6 @@
     "noPayments": "Aucun paiement",
     "noPaymentsHint": "Les encaissements de cette vente apparaîtront ici.",
     "profit": "Bénéfice"
-  },
-  "clients": {
-    "operations": "Opérations",
-    "total": "Total",
-    "balance": "Solde",
-    "purchases": "Achats"
   },
   "report": {
     "title": "Mes ventes",

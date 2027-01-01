@@ -15,10 +15,8 @@
     "pos": "الصندوق",
     "sales": "المبيعات",
     "repairs": "الإصلاحات",
-    "clients": "الحرفاء",
     "suppliers": "المزودون",
     "purchases": "المشتريات",
-    "expenses": "المصاريف",
     "reports": "التقارير",
     "settings": "الإعدادات",
     "collapse": "طي القائمة",
@@ -28,7 +26,7 @@
     "shop": "المحل"
   },
   "header": {
-    "searchPlaceholder": "ابحث عن منتج أو حريف أو عملية بيع…",
+    "searchPlaceholder": "ابحث عن منتج أو عملية بيع أو إصلاح…",
     "searchEmpty": "لا توجد نتائج",
     "searchHint": "اكتب حرفين على الأقل",
     "language": "اللغة",
@@ -156,7 +154,6 @@
     "repairsToday": "إصلاحات اليوم",
     "repairsMonth": "إصلاحات الشهر",
     "collections": "المقبوضات",
-    "expenses": "المصاريف",
     "estimatedProfit": "الربح التقديري",
     "productsCount": "المنتجات",
     "lowStock": "مخزون منخفض",
@@ -178,7 +175,6 @@
     "newProduct": "منتج جديد",
     "addProduct": "إضافة منتج",
     "newRepair": "إصلاح جديد",
-    "recordExpense": "تسجيل مصروف",
     "viewAll": "عرض الكل",
     "noSales": "لا توجد مبيعات حديثة",
     "noRepairs": "لا توجد إصلاحات حديثة",
@@ -252,13 +248,6 @@
       "emptyTitle": "لا توجد إصلاحات",
       "emptyDescription": "أنشئوا بطاقة إصلاح لمتابعة جهاز."
     },
-    "clients": {
-      "title": "الحرفاء",
-      "subtitle": "سجل حرفاء المحل",
-      "emptyTitle": "لا يوجد حرفاء",
-      "emptyDescription": "أضيفوا حريفاً لربطه بالمبيعات والإصلاحات.",
-      "detailTitle": "بطاقة الحريف"
-    },
     "suppliers": {
       "title": "المزودون",
       "subtitle": "الشركاء وجهات الشراء",
@@ -270,12 +259,6 @@
       "subtitle": "استلام المزودين والمدفوعات",
       "emptyTitle": "لا توجد مشتريات",
       "emptyDescription": "سجلوا عملية شراء لزيادة المخزون."
-    },
-    "expenses": {
-      "title": "المصاريف",
-      "subtitle": "مصاريف المحل",
-      "emptyTitle": "لا توجد مصاريف",
-      "emptyDescription": "سجلوا مصروفاً لمتابعة تكاليف الشهر."
     },
     "reports": {
       "title": "التقارير",
@@ -293,6 +276,9 @@
   "crud": {
     "add": "إضافة",
     "edit": "تعديل",
+    "editProduct": "تعديل المنتج",
+    "editRepair": "تعديل الإصلاح",
+    "issueExample": "مثال: شاشة مكسورة",
     "delete": "حذف",
     "save": "حفظ",
     "saving": "جارٍ الحفظ…",
@@ -343,7 +329,6 @@
     "marketing": "الإشهار",
     "updatePayment": "تحديث الدفع",
     "updateStatus": "تغيير الحالة",
-    "needClient": "أضيفوا حريفاً أولاً.",
     "clientName": "اسم الحريف",
     "clientPhone": "رقم الهاتف",
     "phoneInvalid": "أدخلوا رقماً صحيحاً (8 أرقام على الأقل).",
@@ -362,7 +347,6 @@
   },
   "search": {
     "product": "منتج",
-    "client": "حريف",
     "sale": "بيع",
     "repair": "إصلاح"
   },
@@ -383,6 +367,9 @@
     "photoTooLarge": "الصورة كبيرة جداً. أعيدوا المحاولة.",
     "moreDetails": "المزيد من التفاصيل",
     "scan": "مسح",
+    "scanProduct": "مسح منتج",
+    "scanOptional": "اختياري. المسح يملأ النموذج.",
+    "scanCode": "الرمز الممسوح: {{code}}",
     "scanHint": "ضعوا الباركود أو IMEI أمام الكاميرا.",
     "scanCameraError": "تعذر فتح الكاميرا.",
     "scanFound": "تم العثور على المنتج.",
@@ -399,6 +386,7 @@
     "addStockTitle": "إضافة مخزون",
     "stockAdded": "تمت إضافة المخزون.",
     "imeiUnit": "IMEI الوحدة",
+    "stockQuantityInvalid": "أدخل عدداً صحيحاً لا يقل عن 1.",
     "user": "المستخدم",
     "purchasePricePending": "يكمله صاحب المحل",
     "purchasePriceOptional": "اختياري. يكمله صاحب المحل.",
@@ -461,6 +449,7 @@
     "next": "التالي",
     "priceInvalid": "لا يمكن أن يكون السعر سالباً.",
     "quantityInvalid": "يجب أن تكون الكمية عدداً صحيحاً موجباً أو صفراً.",
+    "thresholdInvalid": "يجب ألا تقل عتبة المخزون المنخفض عن {{min}} وحدات.",
     "imeiQuantity": "المنتج الذي يحمل IMEI لا يمكن أن تتجاوز كميته 0 أو 1.",
     "reasonSale": "بيع",
     "reasonPurchase": "شراء",
@@ -474,6 +463,12 @@
   },
   "pos": {
     "scanLabel": "بحث / ماسح USB",
+    "cart": "السلة",
+    "options": "الدفع والبيع بالآجل والتخفيضات",
+    "paymentOptions": "الدفع والبيع بالآجل",
+    "less": "تقليل الكمية",
+    "moreQty": "زيادة الكمية",
+    "validateCredit": "تأكيد البيع بالآجل",
     "scanHint": "يبقى الحقل جاهزاً: امسحوا الرمز ثم أكدوا بمفتاح Enter.",
     "scanPlaceholder": "الباركود أو IMEI أو المرجع أو الاسم",
     "productNotFound": "لا يوجد منتج لهذا الرمز.",
@@ -498,7 +493,6 @@
       "other": "أخرى"
     },
     "walkIn": "حريف مباشر",
-    "quickClient": "إنشاء سريع",
     "clientRequired": "الحريف إلزامي إذا بقي مبلغ مستحق.",
     "validate": "تأكيد البيع",
     "paid": "مدفوع",
@@ -524,12 +518,6 @@
     "noPayments": "لا توجد مدفوعات",
     "noPaymentsHint": "ستظهر هنا مقبوضات هذا البيع.",
     "profit": "الربح"
-  },
-  "clients": {
-    "operations": "العمليات",
-    "total": "المجموع",
-    "balance": "الرصيد",
-    "purchases": "المشتريات"
   },
   "report": {
     "title": "مبيعاتي",

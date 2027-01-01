@@ -1,5 +1,6 @@
 import { Product, Setting } from '../db/models.js'
-import { currentStoreId, tenantFilter } from '../tenant.js'
+import { storeSettingsFilter, updateStoreSettings } from '../db/storeSettings.js'
+import { tenantFilter } from '../tenant.js'
 import { badRequest } from './http.js'
 
 export const DEFAULT_CATEGORIES = ['smartphone', 'accessory']
@@ -21,8 +22,7 @@ export function categoryKey(name) {
 }
 
 export async function listStoreCategories() {
-  const storeId = currentStoreId()
-  const setting = await Setting.findOne(tenantFilter({ _id: storeId })).lean()
+  const setting = await Setting.findOne(storeSettingsFilter()).select('categories').lean()
   const fromProducts = await Product.distinct('category', tenantFilter())
   const names = []
   const seen = new Set()
@@ -36,18 +36,18 @@ export async function listStoreCategories() {
   return names
 }
 
-export async function ensureStoreCategory(name) {
+export async function ensureStoreCategory(name, { standalone = false } = {}) {
   const value = normalizeCategory(name)
   if (!value) throw badRequest('La catégorie est obligatoire.', 'CATEGORY_REQUIRED')
   const existing = await listStoreCategories()
   const found = existing.find((item) => categoryKey(item) === categoryKey(value))
   if (found) return found
 
-  const storeId = currentStoreId()
-  await Setting.findOneAndUpdate(
-    tenantFilter({ _id: storeId }),
-    { $addToSet: { categories: value }, $setOnInsert: { storeId, shopName: '' } },
-    { upsert: true },
+  // Un produit porte déjà sa catégorie (voir Product.distinct). Seule une catégorie
+  // créée sans produit a besoin de créer une fiche de paramètres si elle manque.
+  await updateStoreSettings(
+    { $addToSet: { categories: value }, $setOnInsert: { shopName: '' } },
+    { upsert: standalone },
   )
   return value
 }

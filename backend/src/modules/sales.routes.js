@@ -6,6 +6,7 @@ import { validate } from '../middleware/validate.js'
 import { asyncHandler, badRequest, forbidden, notFound } from '../utils/http.js'
 import { createId } from '../utils/ids.js'
 import { nowIso } from '../utils/dates.js'
+import { resolveClient } from '../utils/clientContact.js'
 import { paymentStatus, roundTnd } from '../utils/money.js'
 import { inTransaction } from '../db/transaction.js'
 import { applyStockChange } from '../utils/stock.js'
@@ -19,6 +20,7 @@ const router = Router()
 const saleSchema = z.object({
   clientId: z.string().optional().nullable(),
   clientName: z.string().optional(),
+  clientPhone: z.string().optional(),
   paid: z.number().nonnegative().optional(),
   amountReceived: z.number().nonnegative().optional(),
   paymentMethod: z.enum(['cash', 'card', 'transfer', 'other']).optional(),
@@ -58,6 +60,10 @@ router.get(
   asyncHandler(async (req, res) => {
     const sale = await getSaleById(req.params.id)
     if (!sale) throw notFound('Vente introuvable')
+    if (sale.clientId && !sale.cancelled && sale.remainingDue > 0) {
+      const client = await getClientRow(sale.clientId)
+      sale.clientPhone = client?.phone || ''
+    }
     res.json(publicSale(sale, req.user))
   }),
 )
@@ -69,7 +75,6 @@ router.post(
     const saleId = await inTransaction(async () => {
       const client = req.body.clientId ? await getClientRow(req.body.clientId) : null
       if (req.body.clientId && !client) throw notFound('Client introuvable')
-      const clientName = client?.name || req.body.clientName || ''
 
       const preparedItems = []
       for (const item of req.body.items) {
@@ -131,8 +136,10 @@ router.post(
       const paid = roundTnd(Math.min(amountReceived, total))
       const changeDue = roundTnd(Math.max(0, amountReceived - paid))
       const remaining = roundTnd(total - paid)
+      let contact = { clientId: client?._id || null, clientName: client?.name || req.body.clientName || '' }
       if (remaining > 0 && !client) {
-        throw badRequest('Un client est obligatoire pour un reste dû.', 'CLIENT_REQUIRED')
+        if (!req.body.clientPhone) throw badRequest('Un client est obligatoire pour un reste dû.', 'CLIENT_REQUIRED')
+        contact = await resolveClient(req.body)
       }
 
       const id = createId('v')
@@ -143,8 +150,7 @@ router.post(
       await Sale.create(withStore({
         _id: id,
         reference,
-        clientId: client?._id || null,
-        clientName,
+        ...contact,
         date: stamp,
         subtotal,
         discount,

@@ -1,4 +1,5 @@
 import mongoose from 'mongoose'
+import { LOW_STOCK_THRESHOLD } from '../utils/money.js'
 
 const stringId = { type: String, required: true }
 
@@ -56,7 +57,7 @@ const productSchema = new mongoose.Schema(
     purchasePricePending: { type: Boolean, default: false },
     salePrice: { type: Number, default: 0 },
     quantity: { type: Number, default: 0 },
-    minQuantity: { type: Number, default: 0 },
+    minQuantity: { type: Number, default: LOW_STOCK_THRESHOLD },
     photo: String,
     active: { type: Boolean, default: true },
   },
@@ -171,8 +172,10 @@ const repairSchema = new mongoose.Schema(
     issue: { type: String, required: true },
     status: { type: String, required: true },
     date: { type: String, required: true },
+    deliveredAt: String,
     estimatedCost: { type: Number, default: 0 },
     finalCost: Number,
+    partsCost: { type: Number, default: 0, min: 0 },
     notes: String,
   },
   { timestamps: true, versionKey: false },

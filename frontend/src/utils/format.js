@@ -7,39 +7,46 @@ export function getLocale(language) {
   return localeMap[language] || localeMap.fr
 }
 
+const dateOptions = { day: '2-digit', month: 'short', year: 'numeric' }
+const formats = new Map()
+
+function getFormats(language) {
+  const locale = getLocale(language)
+  if (!formats.has(locale)) {
+    formats.set(locale, {
+      currency: new Intl.NumberFormat(locale, {
+        style: 'currency',
+        currency: 'TND',
+        minimumFractionDigits: 3,
+        maximumFractionDigits: 3,
+      }),
+      number: new Intl.NumberFormat(locale),
+      date: new Intl.DateTimeFormat(locale, dateOptions),
+      dateTime: new Intl.DateTimeFormat(locale, { ...dateOptions, hour: '2-digit', minute: '2-digit' }),
+    })
+  }
+  return formats.get(locale)
+}
+
 export function formatCurrency(amount, language = 'fr') {
-  const value = Number(amount) || 0
-  return new Intl.NumberFormat(getLocale(language), {
-    style: 'currency',
-    currency: 'TND',
-    minimumFractionDigits: 3,
-    maximumFractionDigits: 3,
-  }).format(value)
+  return getFormats(language).currency.format(Number(amount) || 0)
 }
 
 export function formatNumber(value, language = 'fr') {
-  return new Intl.NumberFormat(getLocale(language)).format(Number(value) || 0)
+  return getFormats(language).number.format(Number(value) || 0)
 }
 
 export function formatDate(date, language = 'fr', options) {
   if (!date) return ''
-  return new Intl.DateTimeFormat(getLocale(language), {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    ...options,
-  }).format(new Date(date))
+  const formatter = options
+    ? new Intl.DateTimeFormat(getLocale(language), { ...dateOptions, ...options })
+    : getFormats(language).date
+  return formatter.format(new Date(date))
 }
 
 export function formatDateTime(date, language = 'fr') {
   if (!date) return ''
-  return new Intl.DateTimeFormat(getLocale(language), {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(date))
+  return getFormats(language).dateTime.format(new Date(date))
 }
 
 export function toInputDate(date) {

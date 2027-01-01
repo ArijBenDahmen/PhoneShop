@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import BottomNav from './BottomNav'
 import Header from './Header'
@@ -9,8 +9,12 @@ export default function AppLayout() {
 
   const { pathname } = useLocation()
 
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+
   return (
-    <div className="flex min-h-screen pb-24 lg:pb-0">
+    <div className="flex min-h-dvh pb-[var(--bottom-nav)] lg:pb-0">
       <div className="no-print">
         <Sidebar mobileOpen={mobileOpen} onCloseMobile={() => setMobileOpen(false)} />
       </div>
@@ -18,7 +22,7 @@ export default function AppLayout() {
         <div className="no-print">
           <Header onOpenMobile={() => setMobileOpen(true)} />
         </div>
-        <main key={pathname} className="flex-1 px-4 py-4 lg:px-6">
+        <main key={pathname} className="min-w-0 flex-1 px-3 py-4 sm:px-4 lg:px-6">
           <Outlet />
         </main>
       </div>

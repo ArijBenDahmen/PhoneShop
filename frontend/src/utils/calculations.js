@@ -21,8 +21,11 @@ export function remainingDebt(invoice) {
   return roundTnd((Number(invoice.amount) || 0) - (Number(invoice.paid) || 0))
 }
 
+export const LOW_STOCK_THRESHOLD = 5
+
 export function stockStatus(product) {
-  if ((product.quantity || 0) <= 0) return 'out'
-  if ((product.quantity || 0) <= (product.minQuantity || 0)) return 'low'
-  return 'ok'
+  const quantity = Number(product.quantity) || 0
+  if (quantity <= 0) return 'out'
+  const threshold = Math.max(LOW_STOCK_THRESHOLD, Number(product.minQuantity) || 0)
+  return quantity <= threshold ? 'low' : 'ok'
 }

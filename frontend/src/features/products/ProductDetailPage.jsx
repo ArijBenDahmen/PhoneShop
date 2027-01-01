@@ -69,7 +69,7 @@ export default function ProductDetailPage() {
 
       <section className="rounded-lg border border-line bg-surface p-5">
         <div className="mb-4 flex items-start gap-4">
-          <ProductArt product={product} className="h-24 w-24 shrink-0 rounded-2xl bg-primary-soft object-cover p-1" />
+          <ProductArt className="h-24 w-24 shrink-0 rounded-2xl bg-primary-soft p-1" />
           <div className="flex flex-wrap gap-2">
           <Badge tone={statusTone[product.stockStatus]}>{t(`status.${stockStatusKey(product.stockStatus)}`)}</Badge>
           <Badge tone={product.active ? 'success' : 'inactive'}>

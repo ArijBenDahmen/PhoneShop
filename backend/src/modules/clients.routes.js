@@ -9,7 +9,7 @@ import { createId } from '../utils/ids.js'
 import { roundTnd } from '../utils/money.js'
 import { tenantFilter, withStore } from '../tenant.js'
 import { requireOwner } from '../middleware/auth.js'
-import { publicSale } from '../utils/permissions.js'
+import { publicRepair, publicSale } from '../utils/permissions.js'
 
 const router = Router()
 
@@ -71,7 +71,7 @@ router.get(
     res.json({
       client: summarizeClient(client, sales, repairs),
       sales: mappedSales,
-      repairs: repairs.map(mapRepair),
+      repairs: repairs.map((repair) => publicRepair(mapRepair(repair), req.user)),
       payments,
     })
   }),

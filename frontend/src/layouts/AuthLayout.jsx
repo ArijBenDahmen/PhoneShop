@@ -1,7 +1,7 @@
 import { Navigate, Outlet } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../app/AuthContext'
-import ProductArt from '../components/ProductArt'
+import { Smartphone } from 'lucide-react'
 
 export default function AuthLayout() {
   const { isAuthenticated, user } = useAuth()
@@ -22,7 +22,7 @@ export default function AuthLayout() {
           <p className="mt-5 max-w-md text-lg leading-8 text-white/85">{t('app.tagline')}</p>
         </div>
         <div className="space-y-3">
-          <ProductArt product={{ category: 'smartphone' }} className="float mx-auto mb-6 h-56 w-56" />
+          <Smartphone className="float mx-auto mb-6 h-56 w-56" strokeWidth={1.5} aria-hidden="true" />
           <div className="max-w-md rounded-lg border border-white/10 bg-white/5 p-5 text-sm leading-6 text-white/80">
             {t('auth.multiHint')}
           </div>

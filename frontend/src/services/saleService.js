@@ -5,11 +5,6 @@ export async function getSales() {
   return data
 }
 
-export async function getRecentSales(limit = 6) {
-  const { data } = await api.get('/sales/recent', { params: { limit } })
-  return data
-}
-
 export async function getSaleById(id) {
   const { data } = await api.get(`/sales/${id}`)
   return data

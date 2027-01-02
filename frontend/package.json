@@ -23,7 +23,6 @@
     "react-hook-form": "^7.94.0",
     "react-i18next": "^18.0.4",
     "react-router-dom": "^7.18.8",
-    "recharts": "^3.11.3",
     "sonner": "^2.0.8",
     "tailwindcss": "^4.3.5",
     "three": "^0.188.0",

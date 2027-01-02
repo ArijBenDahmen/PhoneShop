@@ -2,8 +2,7 @@
   "app": {
     "name": "PhoneShop",
     "tagline": "Gestion de boutique de téléphonie",
-    "location": "Tunisie",
-    "demoBanner": "Version démo, données fictives"
+    "location": "Tunisie"
   },
   "nav": {
     "dashboard": "Tableau de bord",
@@ -33,9 +32,6 @@
     "language": "Langue",
     "french": "Français",
     "arabic": "العربية",
-    "notifications": "Notifications",
-    "noNotifications": "Aucune notification",
-    "markAllRead": "Tout marquer comme lu",
     "profile": "Profil",
     "logout": "Déconnexion",
     "logoutConfirmTitle": "Se déconnecter ?",
@@ -47,8 +43,6 @@
     "phoneLabel": "Téléphone en 3D dont les pièces s’assemblent",
     "title": "Connexion",
     "subtitle": "Entrez votre nom et votre mot de passe",
-    "username": "Identifiant",
-    "usernamePlaceholder": "Saisissez votre identifiant",
     "name": "Nom",
     "namePlaceholder": "Saisissez votre nom",
     "password": "Mot de passe",
@@ -60,20 +54,15 @@
     "error": "Nom ou mot de passe incorrect.",
     "tooManyAttempts": "Trop d’essais. Réessayez dans 15 minutes.",
     "accountDisabled": "Ce compte est désactivé.",
-    "requiredUsername": "L'identifiant est obligatoire.",
     "requiredName": "Le nom est obligatoire.",
     "requiredPassword": "Le mot de passe est obligatoire.",
     "passwordMin": "Le mot de passe doit contenir au moins 4 caractères.",
     "multiHint": "Accès réservé aux utilisateurs autorisés de la boutique.",
     "teamTitle": "Utilisateurs du point de vente",
-    "teamSubtitle": "Ajoutez un nom et un mot de passe pour un autre utilisateur.",
-    "addMember": "Ajouter l'utilisateur",
-    "memberCreated": "Utilisateur ajouté.",
     "role": {
       "owner": "Responsable",
       "staff": "Utilisateur"
     },
-    "teamReadOnly": "Seul le super administrateur peut ajouter un utilisateur.",
     "teamOwnerHint": "Vous pouvez désactiver un employé ou changer son mot de passe. L’ajout reste réservé au super administrateur.",
     "settingsReadOnly": "Seul le propriétaire peut modifier les paramètres de la boutique.",
     "deactivateEmployee": "Désactiver",
@@ -114,7 +103,6 @@
     "city": "Ville",
     "phone": "Téléphone",
     "admin": "Administrateur",
-    "status": "Statut",
     "active": "Active",
     "suspended": "Suspendue",
     "expired": "Expirée",
@@ -150,48 +138,18 @@
   },
   "dashboard": {
     "title": "Tableau de bord",
-    "subtitle": "Vue d'ensemble de l'activité de la boutique",
-    "salesToday": "Ventes du jour",
     "salesMonth": "Ventes du mois",
-    "repairsToday": "Réparations du jour",
     "repairsMonth": "Réparations du mois",
     "collections": "Encaissements",
     "estimatedProfit": "Bénéfice estimé",
-    "productsCount": "Produits",
     "lowStock": "Stock faible",
-    "repairsInProgress": "Réparations en cours",
     "supplierDebts": "Dettes fournisseurs",
-    "salesChart": "Évolution des ventes",
-    "periodDay": "Jour",
-    "periodWeek": "Semaine",
-    "periodMonth": "Mois",
-    "dateFrom": "Du",
-    "dateTo": "Au",
-    "recentSales": "Dernières ventes",
-    "recentRepairs": "Réparations récentes",
-    "alerts": "Alertes",
-    "quickActions": "Raccourcis",
     "newSale": "Nouvelle vente",
-    "sell": "Vendre",
     "repair": "Réparation",
     "newProduct": "Nouveau produit",
-    "addProduct": "Ajouter produit",
     "newRepair": "Nouvelle réparation",
     "viewAll": "Tout voir",
-    "noSales": "Aucune vente récente",
-    "noRepairs": "Aucune réparation récente",
-    "noAlerts": "Aucune alerte pour le moment",
-    "chartEmpty": "Aucune vente sur cette période"
-  },
-  "alerts": {
-    "lowStock": "Stock faible",
-    "outOfStock": "Rupture de stock",
-    "invoiceDue": "Facture à échéance",
-    "deviceReady": "Appareil prêt",
-    "lowStockDetail": "{{name}} — {{qty}} restant(s)",
-    "outOfStockDetail": "{{name}} — rupture",
-    "invoiceDueDetail": "{{supplier}} — échéance {{date}}",
-    "deviceReadyDetail": "{{device}} — {{client}}"
+    "noSales": "Aucune vente récente"
   },
   "table": {
     "reference": "Référence",
@@ -222,7 +180,6 @@
   "pages": {
     "products": {
       "title": "Produits",
-      "subtitle": "Catalogue des téléphones et accessoires",
       "emptyTitle": "Aucun produit",
       "emptyDescription": "Ajoutez votre premier produit pour commencer à gérer le catalogue.",
       "detailTitle": "Fiche produit"
@@ -232,10 +189,6 @@
       "subtitle": "Quantités disponibles et ajustements",
       "emptyTitle": "Aucun article en stock",
       "emptyDescription": "Les produits apparaîtront ici dès qu'ils seront ajoutés au catalogue."
-    },
-    "pos": {
-      "title": "Caisse",
-      "subtitle": "Vente au comptoir, scan et encaissement"
     },
     "sales": {
       "title": "Historique des ventes",
@@ -256,23 +209,13 @@
       "emptyTitle": "Aucun fournisseur",
       "emptyDescription": "Ajoutez un fournisseur pour enregistrer vos achats."
     },
-    "purchases": {
-      "title": "Achats",
-      "subtitle": "Réceptions fournisseurs et paiements",
-      "emptyTitle": "Aucun achat",
-      "emptyDescription": "Enregistrez un achat pour augmenter le stock."
-    },
     "reports": {
       "title": "Rapports",
-      "subtitle": "Synthèse mensuelle de l'activité",
-      "emptyTitle": "Aucun rapport",
-      "emptyDescription": "Les indicateurs apparaîtront dès que des opérations seront enregistrées."
+      "subtitle": "Synthèse mensuelle de l'activité"
     },
     "settings": {
       "title": "Paramètres",
-      "subtitle": "Informations de la boutique",
-      "emptyTitle": "Aucun paramètre",
-      "emptyDescription": "Les réglages de la boutique seront disponibles ici."
+      "subtitle": "Informations de la boutique"
     }
   },
   "crud": {
@@ -351,11 +294,6 @@
     "product": "Produit",
     "sale": "Vente",
     "repair": "Réparation"
-  },
-  "notifications": {
-    "lowStock": "Stock faible sur {{name}}",
-    "repairReady": "{{device}} prêt à être récupéré",
-    "invoiceDue": "Facture {{ref}} arrive à échéance"
   },
   "catalog": {
     "sticker": "Sticker du produit",
@@ -473,9 +411,7 @@
     "less": "Diminuer la quantité",
     "moreQty": "Augmenter la quantité",
     "validateCredit": "Valider le crédit",
-    "scanHint": "Le champ reste prêt : scannez un code puis validez avec Entrée.",
     "scanPlaceholder": "Code-barres, IMEI, référence ou nom",
-    "productNotFound": "Aucun produit trouvé pour ce code.",
     "unknownCode": "Ce code est inconnu.",
     "addThisProduct": "Ajouter ce produit",
     "imeiAlreadyInCart": "Cet IMEI est déjà dans le panier.",
@@ -497,7 +433,6 @@
       "other": "Autre"
     },
     "walkIn": "Client comptoir",
-    "clientRequired": "Un client est obligatoire s'il reste un montant dû.",
     "validate": "Valider la vente",
     "paid": "Payé",
     "more": "Plus",
@@ -559,14 +494,12 @@
     "outOfStock": "dont {{total}} en rupture",
     "week": "7 derniers jours",
     "phoneLabel": "Téléphone en 3D affichant les ventes des 7 derniers jours",
-    "today": "Aujourd’hui",
     "sold": "Vendu",
     "profit": "Bénéfice",
     "count": "Ventes",
     "credit": "Crédits à encaisser",
     "lastSales": "Dernières ventes",
     "ready": "Réparations prêtes",
-    "walkIn": "Client de passage",
-    "noReady": "Aucune réparation prête"
+    "walkIn": "Client de passage"
   }
 }

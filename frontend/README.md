@@ -1,16 +1,27 @@
-# React + Vite
+# PhoneShop — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Interface React + Vite de gestion d'une boutique de téléphonie, en français et en arabe.
 
-Currently, two official plugins are available:
+## Démarrage
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Lancer d'abord l'API (voir `backend/README.md`), puis :
 
-## React Compiler
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+L'application s'ouvre sur `http://localhost:5173`.
 
-## Expanding the Oxlint configuration
+## Scripts
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+- `npm run dev` : serveur de développement
+- `npm run build` : version de production dans `dist`
+- `npm test` : tests
+- `npm run lint` : vérification du code
+
+## Lecteur de codes-barres
+
+Un lecteur USB ou Bluetooth fonctionne sans réglage, où que soit le curseur.
+La caméra du téléphone demande une adresse en `https`.

@@ -57,18 +57,6 @@ export function toInputDate(date) {
   return `${year}-${month}-${day}`
 }
 
-export function startOfDay(date) {
-  const d = new Date(date)
-  d.setHours(0, 0, 0, 0)
-  return d
-}
-
-export function endOfDay(date) {
-  const d = new Date(date)
-  d.setHours(23, 59, 59, 999)
-  return d
-}
-
 export function addDays(date, days) {
   const d = new Date(date)
   d.setDate(d.getDate() + days)
@@ -83,10 +71,4 @@ export function isSameDay(a, b) {
     da.getMonth() === db.getMonth() &&
     da.getDate() === db.getDate()
   )
-}
-
-export function isSameMonth(a, b) {
-  const da = new Date(a)
-  const db = new Date(b)
-  return da.getFullYear() === db.getFullYear() && da.getMonth() === db.getMonth()
 }

@@ -2,8 +2,7 @@
   "app": {
     "name": "PhoneShop",
     "tagline": "إدارة محل الهواتف",
-    "location": "تونس",
-    "demoBanner": "نسخة تجريبية، بيانات وهمية"
+    "location": "تونس"
   },
   "nav": {
     "team": "الفريق النشط",
@@ -33,9 +32,6 @@
     "language": "اللغة",
     "french": "Français",
     "arabic": "العربية",
-    "notifications": "الإشعارات",
-    "noNotifications": "لا توجد إشعارات",
-    "markAllRead": "تعليم الكل كمقروء",
     "profile": "الملف الشخصي",
     "logout": "تسجيل الخروج",
     "logoutConfirmTitle": "تسجيل الخروج؟",
@@ -47,8 +43,6 @@
     "phoneLabel": "هاتف ثلاثي الأبعاد تتجمع قطعه",
     "title": "تسجيل الدخول",
     "subtitle": "أدخل اسمك وكلمة المرور",
-    "username": "المعرّف",
-    "usernamePlaceholder": "أدخل المعرّف",
     "name": "الاسم",
     "namePlaceholder": "أدخل اسمك",
     "password": "كلمة المرور",
@@ -60,20 +54,15 @@
     "error": "الاسم أو كلمة المرور غير صحيحة.",
     "tooManyAttempts": "محاولات كثيرة. أعيدوا المحاولة بعد 15 دقيقة.",
     "accountDisabled": "هذا الحساب معطّل.",
-    "requiredUsername": "المعرّف إلزامي.",
     "requiredName": "الاسم إلزامي.",
     "requiredPassword": "كلمة المرور إلزامية.",
     "passwordMin": "يجب أن تحتوي كلمة المرور على 4 أحرف على الأقل.",
     "multiHint": "الدخول مخصص لمستخدمي المحل المصرّح لهم.",
     "teamTitle": "مستخدمو نقطة البيع",
-    "teamSubtitle": "أضيفوا اسماً وكلمة مرور لمستخدم آخر.",
-    "addMember": "إضافة المستخدم",
-    "memberCreated": "تمت إضافة المستخدم.",
     "role": {
       "owner": "المسؤول",
       "staff": "مستخدم"
     },
-    "teamReadOnly": "المشرف العام وحده يمكنه إضافة مستخدم.",
     "teamOwnerHint": "يمكنكم تعطيل موظف أو تغيير كلمة مروره. إضافة موظف تبقى من صلاحية المشرف العام.",
     "settingsReadOnly": "المسؤول وحده يمكنه تعديل إعدادات المحل.",
     "deactivateEmployee": "تعطيل",
@@ -114,7 +103,6 @@
     "city": "المدينة",
     "phone": "الهاتف",
     "admin": "المسؤول",
-    "status": "الحالة",
     "active": "نشط",
     "suspended": "موقوف",
     "expired": "منتهٍ",
@@ -150,48 +138,18 @@
   },
   "dashboard": {
     "title": "لوحة القيادة",
-    "subtitle": "نظرة عامة على نشاط المحل",
-    "salesToday": "مبيعات اليوم",
     "salesMonth": "مبيعات الشهر",
-    "repairsToday": "إصلاحات اليوم",
     "repairsMonth": "إصلاحات الشهر",
     "collections": "المقبوضات",
     "estimatedProfit": "الربح التقديري",
-    "productsCount": "المنتجات",
     "lowStock": "مخزون منخفض",
-    "repairsInProgress": "إصلاحات جارية",
     "supplierDebts": "ديون المزودين",
-    "salesChart": "تطور المبيعات",
-    "periodDay": "يوم",
-    "periodWeek": "أسبوع",
-    "periodMonth": "شهر",
-    "dateFrom": "من",
-    "dateTo": "إلى",
-    "recentSales": "آخر المبيعات",
-    "recentRepairs": "آخر الإصلاحات",
-    "alerts": "التنبيهات",
-    "quickActions": "اختصارات",
     "newSale": "بيع جديد",
-    "sell": "بيع",
     "repair": "إصلاح",
     "newProduct": "منتج جديد",
-    "addProduct": "إضافة منتج",
     "newRepair": "إصلاح جديد",
     "viewAll": "عرض الكل",
-    "noSales": "لا توجد مبيعات حديثة",
-    "noRepairs": "لا توجد إصلاحات حديثة",
-    "noAlerts": "لا توجد تنبيهات حالياً",
-    "chartEmpty": "لا توجد مبيعات في هذه الفترة"
-  },
-  "alerts": {
-    "lowStock": "مخزون منخفض",
-    "outOfStock": "نفاد المخزون",
-    "invoiceDue": "فاتورة مستحقة",
-    "deviceReady": "جهاز جاهز",
-    "lowStockDetail": "{{name}} — {{qty}} متبقٍ",
-    "outOfStockDetail": "{{name}} — نفاد",
-    "invoiceDueDetail": "{{supplier}} — الاستحقاق {{date}}",
-    "deviceReadyDetail": "{{device}} — {{client}}"
+    "noSales": "لا توجد مبيعات حديثة"
   },
   "table": {
     "reference": "المرجع",
@@ -222,7 +180,6 @@
   "pages": {
     "products": {
       "title": "المنتجات",
-      "subtitle": "كتالوج الهواتف والإكسسوارات",
       "emptyTitle": "لا توجد منتجات",
       "emptyDescription": "أضيفوا أول منتج لبدء إدارة الكتالوج.",
       "detailTitle": "بطاقة المنتج"
@@ -232,10 +189,6 @@
       "subtitle": "الكميات المتوفرة والتعديلات",
       "emptyTitle": "لا توجد عناصر في المخزون",
       "emptyDescription": "ستظهر المنتجات هنا بعد إضافتها إلى الكتالوج."
-    },
-    "pos": {
-      "title": "الصندوق",
-      "subtitle": "البيع المباشر والمسح والتحصيل"
     },
     "sales": {
       "title": "سجل المبيعات",
@@ -256,23 +209,13 @@
       "emptyTitle": "لا يوجد مزودون",
       "emptyDescription": "أضيفوا مزوداً لتسجيل المشتريات."
     },
-    "purchases": {
-      "title": "المشتريات",
-      "subtitle": "استلام المزودين والمدفوعات",
-      "emptyTitle": "لا توجد مشتريات",
-      "emptyDescription": "سجلوا عملية شراء لزيادة المخزون."
-    },
     "reports": {
       "title": "التقارير",
-      "subtitle": "ملخص النشاط الشهري",
-      "emptyTitle": "لا توجد تقارير",
-      "emptyDescription": "ستظهر المؤشرات بعد تسجيل العمليات."
+      "subtitle": "ملخص النشاط الشهري"
     },
     "settings": {
       "title": "الإعدادات",
-      "subtitle": "معلومات المحل",
-      "emptyTitle": "لا توجد إعدادات",
-      "emptyDescription": "ستتوفر هنا إعدادات المحل."
+      "subtitle": "معلومات المحل"
     }
   },
   "crud": {
@@ -351,11 +294,6 @@
     "product": "منتج",
     "sale": "بيع",
     "repair": "إصلاح"
-  },
-  "notifications": {
-    "lowStock": "مخزون منخفض لـ {{name}}",
-    "repairReady": "{{device}} جاهز للاستلام",
-    "invoiceDue": "الفاتورة {{ref}} قاربت على الاستحقاق"
   },
   "catalog": {
     "sticker": "ملصق المنتج",
@@ -473,9 +411,7 @@
     "less": "تقليل الكمية",
     "moreQty": "زيادة الكمية",
     "validateCredit": "تأكيد البيع بالآجل",
-    "scanHint": "يبقى الحقل جاهزاً: امسحوا الرمز ثم أكدوا بمفتاح Enter.",
     "scanPlaceholder": "الباركود أو IMEI أو المرجع أو الاسم",
-    "productNotFound": "لا يوجد منتج لهذا الرمز.",
     "unknownCode": "هذا الرمز غير معروف.",
     "addThisProduct": "إضافة هذا المنتج",
     "imeiAlreadyInCart": "رقم IMEI هذا موجود في السلة.",
@@ -497,7 +433,6 @@
       "other": "أخرى"
     },
     "walkIn": "حريف مباشر",
-    "clientRequired": "الحريف إلزامي إذا بقي مبلغ مستحق.",
     "validate": "تأكيد البيع",
     "paid": "مدفوع",
     "more": "المزيد",
@@ -559,14 +494,12 @@
     "outOfStock": "منها {{total}} نفدت",
     "week": "آخر 7 أيام",
     "phoneLabel": "هاتف ثلاثي الأبعاد يعرض مبيعات آخر 7 أيام",
-    "today": "اليوم",
     "sold": "المبيعات",
     "profit": "الربح",
     "count": "عدد البيعات",
     "credit": "ديون للتحصيل",
     "lastSales": "آخر المبيعات",
     "ready": "تصليحات جاهزة",
-    "walkIn": "حريف عابر",
-    "noReady": "لا يوجد تصليح جاهز"
+    "walkIn": "حريف عابر"
   }
 }

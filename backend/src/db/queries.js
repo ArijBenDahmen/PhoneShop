@@ -23,7 +23,6 @@ import {
   mapSale,
   mapSettings,
   mapSupplier,
-  mapUser,
 } from './mappers.js'
 import { tenantFilter } from '../tenant.js'
 import { storeSettingsFilter } from './storeSettings.js'
@@ -31,10 +30,6 @@ import { nextReference, referenceNumber } from '../utils/ids.js'
 
 export async function getUserById(id) {
   return User.findById(id).lean()
-}
-
-export async function getUserByUsername(username) {
-  return User.findOne({ username }).lean()
 }
 
 export async function getUserByLogin(login) {
@@ -130,10 +125,6 @@ export async function getSettings() {
   return mapSettings(await Setting.findOne(storeSettingsFilter()).lean())
 }
 
-export async function countCollection(model) {
-  return model.countDocuments(tenantFilter())
-}
-
 export async function nextStoreReference(model, prefix) {
   const year = new Date().getFullYear()
   const rows = await model.find(tenantFilter()).select('reference').lean()
@@ -143,5 +134,3 @@ export async function nextStoreReference(model, prefix) {
   )
   return nextReference(prefix, lastNumber)
 }
-
-export { mapUser }

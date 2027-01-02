@@ -544,6 +544,12 @@
     "capitalMissing": "Produits sans prix d’achat : {{total}}"
   },
   "home": {
+    "soldToday": "Vendu aujourd’hui",
+    "newSale": "Nouvelle vente",
+    "todo": "À suivre",
+    "allDone": "Tout est à jour.",
+    "restock": "Produits à réapprovisionner",
+    "outOfStock": "dont {{total}} en rupture",
     "week": "7 derniers jours",
     "phoneLabel": "Téléphone en 3D affichant les ventes des 7 derniers jours",
     "today": "Aujourd’hui",

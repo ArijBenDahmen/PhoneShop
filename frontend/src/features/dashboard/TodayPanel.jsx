@@ -1,38 +1,35 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ScanLine, Wrench } from 'lucide-react'
+import { ArrowRight, HandCoins, PackageX, ScanLine, Wrench } from 'lucide-react'
 import Phone3D from '../../components/three/Phone3D'
+import ProductThumb from '../../components/ProductThumb'
 import { drawSales } from '../../components/three/screens'
 import { useAsync } from '../../hooks/useAsync'
 import { getSales } from '../../services/saleService'
+import { getProducts } from '../../services/productService'
 import { getReadyRepairs } from '../../services/repairService'
 import { useAuth } from '../../app/AuthContext'
 import { isOwner } from '../../utils/permissions'
-import { repairAmount } from '../../utils/calculations'
+import { stockStatus } from '../../utils/calculations'
 import { addDays, formatCurrency, formatDate, formatNumber, getLocale, isSameDay } from '../../utils/format'
 
-function Row({ to, icon: Icon, title, subtitle, when, amount }) {
+const rowClass = 'flex items-center gap-4 border-t border-line px-5 py-4 transition-colors hover:bg-side'
+
+// une chose à suivre : un seul chiffre, et un lien vers la page qui la traite
+function Todo({ to, icon: Icon, tone, title, subtitle, value }) {
   return (
-    <Link to={to} className="flex items-center gap-3 border-t border-line px-4 py-3 transition-colors hover:bg-side">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
-        <Icon size={20} />
+    <Link to={to} className={`${rowClass} group`}>
+      <span className={`flex h-13 w-13 shrink-0 items-center justify-center rounded-xl text-white ${tone}`}>
+        <Icon size={21} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-bold text-ink">{title}</span>
-        <span className="block truncate text-xs text-muted">{[when, subtitle].filter(Boolean).join(' · ')}</span>
+        <span className="block font-semibold text-ink">{title}</span>
+        <span className="block truncate text-sm text-muted">{subtitle}</span>
       </span>
-      <span className="shrink-0 text-end text-sm font-bold text-ink">{amount}</span>
+      <span className="font-display shrink-0 text-xl font-semibold text-ink">{value}</span>
+      <ArrowRight size={18} className="shrink-0 text-bloom transition-transform ltr:group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
     </Link>
-  )
-}
-
-function List({ title, empty, children }) {
-  return (
-    <section className="card overflow-hidden">
-      <h2 className="font-display px-4 py-3.5 text-lg font-semibold text-ink">{title}</h2>
-      {children.length ? children : <p className="border-t border-line px-4 py-6 text-sm text-muted">{empty}</p>}
-    </section>
   )
 }
 
@@ -41,6 +38,7 @@ export default function TodayPanel() {
   const { user } = useAuth()
   const owner = isOwner(user)
   const sales = useAsync(() => getSales(), [])
+  const products = useAsync(() => getProducts(), [])
   const repairs = useAsync(() => getReadyRepairs(), [])
   const money = (value) => formatCurrency(value, i18n.language)
   const now = new Date()
@@ -57,8 +55,28 @@ export default function TodayPanel() {
   const stats = [
     ...(owner ? [{ label: t('home.profit'), value: value(money(sum(today, (sale) => sale.total - (sale.cost || 0)))) }] : []),
     { label: t('home.count'), value: value(formatNumber(today.length, i18n.language)) },
-    { label: t('home.credit'), value: value(money(sum(active, (sale) => Math.max(0, sale.total - sale.paid)))), wide: owner },
   ]
+  const unpaid = active.filter((sale) => sale.total > sale.paid)
+  const lowStock = (products.data || []).filter((product) => product.active !== false && stockStatus(product) !== 'ok')
+  const outCount = lowStock.filter((product) => stockStatus(product) === 'out').length
+  const ready = repairs.data || []
+  const number = (amount) => formatNumber(amount, i18n.language)
+  const todo = [
+    ready.length && {
+      to: '/repairs', icon: Wrench, tone: 'bg-primary shadow-[0_4px_0_#002a48]', title: t('home.ready'),
+      subtitle: ready.map((repair) => repair.clientName || repair.device).join(', '), value: number(ready.length),
+    },
+    lowStock.length && {
+      to: '/stock', icon: PackageX, tone: 'bg-bloom shadow-[0_4px_0_#7a3210]', title: t('home.restock'),
+      subtitle: t('home.outOfStock', { total: number(outCount) }), value: number(lowStock.length),
+    },
+    unpaid.length && {
+      to: '/sales', icon: HandCoins, tone: 'bg-navy shadow-[0_4px_0_#001d33]', title: t('home.credit'),
+      subtitle: [...new Set(unpaid.map((sale) => sale.clientName || sale.reference))].join(', '),
+      value: money(sum(unpaid, (sale) => sale.total - sale.paid)),
+    },
+  ].filter(Boolean)
+  const loaded = sales.data && products.data && repairs.data
 
   // l'écran du téléphone 3D affiche les ventes des sept derniers jours
   const screen = useMemo(() => {
@@ -84,50 +102,52 @@ export default function TodayPanel() {
       <section className="hero relative grid overflow-hidden md:grid-cols-[minmax(0,1fr)_300px] lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col justify-between gap-8 p-5 max-md:pb-0 sm:p-8">
           <div>
-            <h2 className="text-base text-white/85">{t('home.today')}</h2>
+            <h2 className="text-base text-white/85">{t('home.soldToday')}</h2>
             <p className="font-display mt-1 text-4xl font-semibold break-words sm:text-5xl">{value(money(soldToday))}</p>
-            <p className="mt-2 text-sm text-white/85">{t('home.sold')}</p>
           </div>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-5 sm:flex sm:gap-x-8">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+          <dl className="flex gap-x-8">
             {stats.map((item) => (
-              <div key={item.label} className={item.wide ? 'max-sm:col-span-2' : ''}>
+              <div key={item.label}>
                 <dt className="text-sm text-white/80">{item.label}</dt>
                 <dd className="font-display mt-0.5 text-xl font-semibold">{item.value}</dd>
               </div>
             ))}
           </dl>
+          <Link to="/pos" className="key key-bloom inline-flex h-13 items-center justify-center gap-2.5 rounded-xl bg-[#a94819] px-7 font-semibold text-white max-sm:w-full">
+            <ScanLine size={20} />
+            {t('home.newSale')}
+          </Link>
+          </div>
         </div>
         <div className="h-72 md:h-80">
           <Phone3D draw={screen} turn={-0.5} tilt={0.16} room={0.88} label={t('home.phoneLabel')} />
         </div>
       </section>
-      <div className="grid items-start gap-6 xl:grid-cols-2">
-      <List title={t('home.lastSales')} empty={t('dashboard.noSales')}>
-        {active.slice(0, 5).map((sale) => (
-          <Row
-            key={sale.id}
-            to={`/sales/${sale.id}`}
-            icon={ScanLine}
-            title={(sale.items || []).map((item) => item.name).join(', ') || sale.reference}
-            subtitle={sale.clientName || t('home.walkIn')}
-            when={when(sale.date)}
-            amount={money(sale.total)}
-          />
-        ))}
-      </List>
-      <List title={t('home.ready')} empty={t('home.noReady')}>
-        {(repairs.data || []).slice(0, 5).map((repair) => (
-          <Row
-            key={repair.id}
-            to="/repairs"
-            icon={Wrench}
-            title={[repair.device, repair.issue].filter(Boolean).join(' · ')}
-            subtitle={[repair.clientName, repair.clientPhone].filter(Boolean).join(' · ')}
-            when={when(repair.date)}
-            amount={money(repairAmount(repair))}
-          />
-        ))}
-      </List>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="card overflow-hidden">
+          <h2 className="font-display px-5 py-4 text-lg font-semibold text-ink">{t('home.todo')}</h2>
+          {todo.map((item) => <Todo key={item.to} {...item} />)}
+          {loaded && !todo.length ? <p className="border-t border-line px-5 py-8 text-sm text-muted">{t('home.allDone')}</p> : null}
+        </section>
+
+        <section className="card overflow-hidden">
+          <div className="flex items-center justify-between gap-3 px-5 py-4">
+            <h2 className="font-display text-lg font-semibold text-ink">{t('home.lastSales')}</h2>
+            <Link to="/sales" className="text-sm font-semibold text-[#a94819] hover:underline">{t('dashboard.viewAll')}</Link>
+          </div>
+          {active.slice(0, 3).map((sale) => (
+            <Link key={sale.id} to={`/sales/${sale.id}`} className={rowClass}>
+              <ProductThumb product={{ name: sale.items?.[0]?.name || '' }} />
+              <span className="min-w-0 flex-1">
+                <span className="line-clamp-2 font-semibold text-ink sm:line-clamp-1">{(sale.items || []).map((item) => item.name).join(', ') || sale.reference}</span>
+                <span className="block truncate text-sm text-muted">{[when(sale.date), sale.clientName || t('home.walkIn')].join(' · ')}</span>
+              </span>
+              <span className="shrink-0 font-semibold text-ink">{money(sale.total)}</span>
+            </Link>
+          ))}
+          {sales.data && !active.length ? <p className="border-t border-line px-5 py-8 text-sm text-muted">{t('dashboard.noSales')}</p> : null}
+        </section>
       </div>
     </div>
   )

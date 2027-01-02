@@ -115,6 +115,7 @@ html[lang="ar"] .font-display { letter-spacing: 0; }
   .key:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 var(--edge); }
   .key-primary { --edge: #002a48; }
   .key-navy { --edge: #001d33; }
+  .key-bloom { --edge: #6b2b0c; }
   .key-danger { --edge: #861229; }
 
   .lift { transition: transform .2s ease-out, box-shadow .2s ease-out, border-color .2s; }

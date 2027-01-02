@@ -5,10 +5,8 @@ import Button from '../../components/ui/Button'
 import PeriodPicker from './PeriodPicker'
 import StatStrip from '../../components/ui/StatStrip'
 import Skeleton from '../../components/ui/Skeleton'
-import CapitalCard from '../../components/CapitalCard'
 import { useAsync } from '../../hooks/useAsync'
 import { getSalesReport } from '../../services/dashboardService'
-import { getProducts } from '../../services/productService'
 import ProductThumb from '../../components/ProductThumb'
 import { formatCurrency, formatNumber, getLocale, toInputDate } from '../../utils/format'
 
@@ -30,7 +28,6 @@ export default function SalesReport() {
   const [date, setDate] = useState(() => toInputDate(new Date()))
   const key = date.slice(0, KEY_LENGTH[period])
   const { data, loading, error, reload } = useAsync(() => getSalesReport({ period, key }), [period, key])
-  const products = useAsync(() => getProducts(), [])
   const money = (value) => formatCurrency(value, i18n.language)
   const number = (value) => formatNumber(value, i18n.language)
   const label = (value) => periodLabel(value, period, i18n.language)
@@ -55,7 +52,6 @@ export default function SalesReport() {
   return (
     <section className="space-y-4">
       <h2 className="font-display pt-2 text-lg font-semibold text-ink">{t('report.title')}</h2>
-      {products.data ? <CapitalCard products={products.data} /> : null}
       <div className="grid grid-cols-3 gap-2">
         {PERIODS.map((item) => (
           <Button key={item} variant={period === item ? 'primary' : 'secondary'} onClick={() => setPeriod(item)}>

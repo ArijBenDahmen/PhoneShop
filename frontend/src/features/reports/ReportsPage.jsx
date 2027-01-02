@@ -4,6 +4,7 @@ import PageHeader from '../../components/ui/PageHeader'
 import StatCard from '../../components/ui/StatCard'
 import Skeleton from '../../components/ui/Skeleton'
 import Button from '../../components/ui/Button'
+import SalesReport from '../dashboard/SalesReport'
 import { useAsync } from '../../hooks/useAsync'
 import { getReportSummary } from '../../services/reportService'
 import { formatCurrency, formatNumber } from '../../utils/format'
@@ -38,6 +39,9 @@ export default function ReportsPage() {
           <StatCard label={t('dashboard.lowStock')} value={formatNumber(data.lowStock, i18n.language)} icon={AlertTriangle} tone="warning" />
         </div>
       )}
+      <div className="mt-8">
+        <SalesReport />
+      </div>
     </div>
   )
 }

@@ -16,7 +16,8 @@ import { getSettings } from '../../services/settingsService'
 import { formatCurrency, formatDateTime } from '../../utils/format'
 import { getApiErrorMessage } from '../../utils/apiError'
 import Receipt from './Receipt'
-import { printReceipt } from './printReceipt'
+import PrintSheet from '../../components/PrintSheet'
+import { printSheet } from '../../utils/print'
 import { useAuth } from '../../app/AuthContext'
 import { isOwner } from '../../utils/permissions'
 
@@ -67,8 +68,7 @@ export default function SaleDetailPage() {
               <Button
                 variant="secondary"
                 onClick={() => {
-                  setPrintMode('a4')
-                  printReceipt('a4')
+                  printSheet('a4', { prepare: () => setPrintMode('a4') })
                 }}
               >
                 {t('pos.printA4')}
@@ -76,8 +76,7 @@ export default function SaleDetailPage() {
               <Button
                 variant="secondary"
                 onClick={() => {
-                  setPrintMode('ticket')
-                  printReceipt('ticket')
+                  printSheet('ticket', { prepare: () => setPrintMode('ticket') })
                 }}
               >
                 {t('pos.printTicket')}
@@ -150,9 +149,9 @@ export default function SaleDetailPage() {
         />
       </div>
 
-      <div id="receipt-print" className="hidden">
+      <PrintSheet>
         <Receipt sale={data} shop={shop} mode={printMode} />
-      </div>
+      </PrintSheet>
 
       <Modal
         open={payOpen}

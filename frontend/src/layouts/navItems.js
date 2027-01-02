@@ -3,7 +3,6 @@ import {
   Package,
   Warehouse,
   ScanLine,
-  ShoppingCart,
   Wrench,
   Truck,
   BarChart3,
@@ -21,7 +20,6 @@ export const mainNavItems = [
 
 export const moreNavItems = [
   { to: '/stock', key: 'stock', icon: Warehouse },
-  { to: '/sales', key: 'sales', icon: ShoppingCart },
   { to: '/suppliers', key: 'suppliers', icon: Truck, ownerOnly: true },
   { to: '/reports', key: 'reports', icon: BarChart3, ownerOnly: true },
   { to: '/settings', key: 'settings', icon: Settings },

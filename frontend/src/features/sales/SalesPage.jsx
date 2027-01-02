@@ -10,6 +10,8 @@ import Modal from '../../components/ui/Modal'
 import DataTable from '../../components/ui/DataTable'
 import Badge, { statusTone } from '../../components/ui/Badge'
 import Skeleton from '../../components/ui/Skeleton'
+import { useAuth } from '../../app/AuthContext'
+import { isOwner } from '../../utils/permissions'
 import { useAsync } from '../../hooks/useAsync'
 import { cancelSale, getSales } from '../../services/saleService'
 import { formatCurrency, formatDateTime } from '../../utils/format'
@@ -19,6 +21,8 @@ import { filterRows } from '../shared/filterRows'
 export default function SalesPage() {
   const { t, i18n } = useTranslation()
   const { data, loading, error, reload } = useAsync(() => getSales(), [])
+  const { user } = useAuth()
+  const owner = isOwner(user)
   const [query, setQuery] = useState('')
   const [cancelling, setCancelling] = useState(null)
   const [reason, setReason] = useState('')
@@ -59,7 +63,7 @@ export default function SalesPage() {
           >
             <Eye size={16} />
           </Link>
-          {!row.cancelled ? (
+          {owner && !row.cancelled ? (
             <Button
               size="sm"
               variant="secondary"

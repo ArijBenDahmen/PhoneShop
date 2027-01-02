@@ -12,6 +12,8 @@ import ProductArt from '../../components/ProductArt'
 import BarcodeScanner from '../../components/BarcodeScanner'
 import Skeleton from '../../components/ui/Skeleton'
 import { useAsync } from '../../hooks/useAsync'
+import { useScanner } from '../../hooks/useScanner'
+import { normalizeScan } from '../../utils/scanCode'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { createSale } from '../../services/saleService'
 import { getProducts, lookupProductCode } from '../../services/productService'
@@ -23,7 +25,8 @@ import { getApiErrorMessage } from '../../utils/apiError'
 import { useAuth } from '../../app/AuthContext'
 import { isOwner } from '../../utils/permissions'
 import Receipt from '../sales/Receipt'
-import { printReceipt } from '../sales/printReceipt'
+import PrintSheet from '../../components/PrintSheet'
+import { printSheet } from '../../utils/print'
 import { indexProducts, searchShelf } from './catalogSearch'
 
 function lineTotal(item) {
@@ -130,7 +133,7 @@ export default function PosPage() {
   }
 
   const applyCode = async (rawCode) => {
-    const code = String(rawCode || '').trim()
+    const code = normalizeScan(rawCode)
     if (!code || saving) return
     setScan('')
     setUnknownCode('')
@@ -159,6 +162,12 @@ export default function PosPage() {
     setUnknownCode(code)
     toast.error(t('pos.unknownCode'))
   }
+
+  // le lecteur USB marche où que soit le curseur, même si le reçu précédent est encore ouvert
+  useScanner((code) => {
+    setReceiptSale(null)
+    applyCode(code)
+  }, !scanOpen)
 
   const onScanSubmit = (event) => {
     event.preventDefault()
@@ -434,8 +443,8 @@ export default function PosPage() {
         onClose={() => setReceiptSale(null)}
         footer={
           <>
-            <Button variant="secondary" onClick={() => { setPrintMode('a4'); printReceipt('a4') }}>{t('pos.printA4')}</Button>
-            <Button variant="secondary" onClick={() => { setPrintMode('ticket'); printReceipt('ticket') }}>{t('pos.printTicket')}</Button>
+            <Button variant="secondary" onClick={() => { printSheet('a4', { prepare: () => setPrintMode('a4') }) }}>{t('pos.printA4')}</Button>
+            <Button variant="secondary" onClick={() => { printSheet('ticket', { prepare: () => setPrintMode('ticket') }) }}>{t('pos.printTicket')}</Button>
             <Button onClick={() => setReceiptSale(null)}>{t('common.close')}</Button>
           </>
         }
@@ -444,9 +453,9 @@ export default function PosPage() {
       </Modal>
 
       {receiptSale ? (
-        <div id="receipt-print" className="hidden">
+        <PrintSheet>
           <Receipt sale={receiptSale} shop={shop} mode={printMode} />
-        </div>
+        </PrintSheet>
       ) : null}
 
       <BarcodeScanner

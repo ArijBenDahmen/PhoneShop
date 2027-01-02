@@ -167,30 +167,12 @@ html[lang="ar"] .font-display { letter-spacing: 0; }
 
 tbody tr:hover { background-color: var(--color-side); }
 
+.print-sheet { display: none; }
 @media print {
-  body {
-    background: white;
-  }
-
-  .no-print {
-    display: none !important;
-  }
-
-  .print-only {
-    display: block !important;
-  }
-
-  #receipt-print {
-    display: block !important;
-    position: static;
-    width: 100%;
-    background: white;
-    color: #111827;
-  }
-
-  body[data-print='ticket'] #receipt-print {
-    width: 72mm;
-    margin: 0 auto;
-    font-size: 12px;
-  }
+  body { background: #fff; }
+  .no-print { display: none !important; }
+  /* une feuille à imprimer remplace toute la page, fenêtres ouvertes comprises */
+  body[data-print] > *:not(.print-sheet) { display: none !important; }
+  body[data-print] > .print-sheet { display: block; color: #111827; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body[data-print='ticket'] > .print-sheet { width: 72mm; margin: 0 auto; font-size: 12px; }
 }

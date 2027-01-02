@@ -14,12 +14,12 @@ test('le statut passe de normal à faible à 5 unités et à rupture à zéro', 
   assert.equal(stockStatus({ quantity: 7, minQuantity: 8 }), 'low')
 })
 
-test('ni Clients ni Dépenses dans le menu principal ou dans Plus', () => {
+test('ni Clients, ni Dépenses, ni Ventes dans le menu principal ou dans Plus', () => {
   for (const role of ['owner', 'admin', 'staff']) {
     const items = [...mainNavItems, ...visibleMoreItems({ role })]
     assert.ok(!items.some(({ to }) => to === '/clients'))
     assert.ok(!items.some(({ to }) => to === '/expenses'))
-    assert.ok(items.some(({ to }) => to === '/sales'))
+    assert.ok(!items.some(({ to }) => to === '/sales'))
     assert.ok(items.some(({ to }) => to === '/repairs'))
     assert.ok(items.some(({ to }) => to === '/pos'))
   }

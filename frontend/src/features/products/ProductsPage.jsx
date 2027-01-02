@@ -23,6 +23,7 @@ import DataTable from '../../components/ui/DataTable'
 import Badge, { statusTone } from '../../components/ui/Badge'
 import Skeleton from '../../components/ui/Skeleton'
 import Pagination from '../../components/ui/Pagination'
+import { useScanner } from '../../hooks/useScanner'
 import { useAsync } from '../../hooks/useAsync'
 import {
   activateProduct,
@@ -252,6 +253,14 @@ export default function ProductsPage() {
       toast.error(getApiErrorMessage(err, t('common.error')))
     }
   }
+
+  useScanner((code) => {
+    if (open) applyScannedCode(code)
+    else {
+      setQuery(code)
+      setPage(1)
+    }
+  }, !scanOpen && !stockProduct && !statusTarget && !historyProduct)
 
   const onSubmit = async (values) => {
     try {

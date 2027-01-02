@@ -1,6 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Download } from 'lucide-react'
+import { FileSpreadsheet, Printer } from 'lucide-react'
+import { toast } from 'sonner'
+import PrintSheet from '../../components/PrintSheet'
+import ReportDocument from './ReportDocument'
+import { downloadReportExcel } from './reportExcel'
+import { printSheet } from '../../utils/print'
+import { getSettings } from '../../services/settingsService'
 import Button from '../../components/ui/Button'
 import PeriodPicker from './PeriodPicker'
 import StatStrip from '../../components/ui/StatStrip'
@@ -28,6 +34,7 @@ export default function SalesReport() {
   const [date, setDate] = useState(() => toInputDate(new Date()))
   const key = date.slice(0, KEY_LENGTH[period])
   const { data, loading, error, reload } = useAsync(() => getSalesReport({ period, key }), [period, key])
+  const shop = useAsync(() => getSettings(), [])
   const money = (value) => formatCurrency(value, i18n.language)
   const number = (value) => formatNumber(value, i18n.language)
   const label = (value) => periodLabel(value, period, i18n.language)
@@ -35,23 +42,28 @@ export default function SalesReport() {
 
   const select = (value) => setDate(`${value}-01-01`.slice(0, 10))
 
-  // fichier CSV qui s'ouvre dans Excel
-  const download = () => {
-    const lines = [
-      [t('report.date'), t('report.salesCount'), t('report.units'), t('report.total'), t('report.profit')],
-      ...data.rows.map((row) => [row.key, row.sales, row.units, row.total.toFixed(3), row.profit.toFixed(3)]),
-    ]
-    const csv = `\uFEFF${lines.map((line) => line.join(';')).join('\r\n')}`
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-    link.download = `ventes-${period}.csv`
-    link.click()
-    URL.revokeObjectURL(link.href)
-  }
+  const ready = !loading && !error && data?.summary && data.period === period
+  const print = () => printSheet('a4', { title: `rapport-${data.key}` })
+  const download = () =>
+    downloadReportExcel({ data, shop: shop.data, label, t, rtl: i18n.language === 'ar' })
+      .catch(() => toast.error(t('common.error')))
 
   return (
     <section className="space-y-4">
-      <h2 className="font-display pt-2 text-lg font-semibold text-ink">{t('report.title')}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-lg font-semibold text-ink">{t('report.title')}</h2>
+        <div className="flex gap-2 max-sm:w-full max-sm:[&>button]:grow">
+          <Button disabled={!ready} onClick={print}>
+            <Printer size={16} />
+            {t('report.pdf')}
+          </Button>
+          <Button variant="secondary" disabled={!ready} onClick={download}>
+            <FileSpreadsheet size={16} />
+            {t('report.download')}
+          </Button>
+        </div>
+      </div>
+      {ready ? <PrintSheet><ReportDocument data={data} shop={shop.data} label={label} /></PrintSheet> : null}
       <div className="grid grid-cols-3 gap-2">
         {PERIODS.map((item) => (
           <Button key={item} variant={period === item ? 'primary' : 'secondary'} onClick={() => setPeriod(item)}>
@@ -100,13 +112,7 @@ export default function SalesReport() {
 
           {data.rows.length ? (
             <div className="card p-4">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h3 className="font-bold text-ink">{t('report.history')}</h3>
-                <Button size="sm" variant="secondary" onClick={download}>
-                  <Download size={14} />
-                  {t('report.download')}
-                </Button>
-              </div>
+              <h3 className="mb-3 font-bold text-ink">{t('report.history')}</h3>
               <div className="space-y-2">
                 {data.rows.map((row) => (
                   <button

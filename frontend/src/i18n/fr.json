@@ -23,7 +23,8 @@
     "expand": "Agrandir le menu",
     "openMenu": "Ouvrir le menu",
     "closeMenu": "Fermer le menu",
-    "shop": "Boutique"
+    "shop": "Boutique",
+    "team": "Équipe active"
   },
   "header": {
     "searchPlaceholder": "Produit, vente ou réparation…",

@@ -3,7 +3,7 @@ import { cn } from '../../utils/cn'
 import { ProductShape } from '../ProductArt'
 
 // three.js est chargé à part, seulement quand un téléphone 3D s'affiche
-export default function Phone3D({ draw, color = '#e2367f', open = 0, turn, tilt, idle, room, label, className }) {
+export default function Phone3D({ draw, color = '#c16333', open = 0, turn, tilt, idle, room, label, className }) {
   const canvasRef = useRef(null)
   const sceneRef = useRef(null)
   const [failed, setFailed] = useState(false)

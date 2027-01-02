@@ -19,7 +19,7 @@ export default function AuthLayout() {
   }
 
   return (
-    <div className="grid min-h-dvh bg-surface max-lg:grid-rows-[auto_1fr] lg:grid-cols-[1.15fr_0.85fr]">
+    <div className="grid min-h-dvh bg-canvas max-lg:grid-rows-[auto_1fr] lg:grid-cols-[1.15fr_0.85fr]">
       <aside className="hero relative flex flex-col overflow-hidden rounded-none! px-5 pt-5 max-lg:h-80 lg:px-12 lg:py-10">
         <div className="relative z-10">
           <h1 className="font-display text-3xl font-semibold lg:text-6xl">{t('app.name')}</h1>

@@ -12,10 +12,10 @@ const kinds = [
 const phone = /smart ?phone|t[ée]l[ée]phone?|mobile|iphone|galaxy|redmi|هاتف/
 
 const colors = [
-  [/noir|black|أسود|اسود/, '#27304f'],
-  [/blanc|white|أبيض|ابيض/, '#eef1fb'],
-  [/gris|gray|grey|silver|argent|graphite|titane|رمادي|فضي/, '#8f9bbd'],
-  [/bleu|\bblue\b|أزرق|ازرق/, '#2a55f0'],
+  [/noir|black|أسود|اسود/, '#26323d'],
+  [/blanc|white|أبيض|ابيض/, '#f6f2ea'],
+  [/gris|gray|grey|silver|argent|graphite|titane|رمادي|فضي/, '#93a0aa'],
+  [/bleu|\bblue\b|أزرق|ازرق/, '#1f6fa8'],
   [/vert|green|menthe|أخضر|اخضر/, '#3f9f86'],
   [/violet|purple|mauve|lavande|بنفسجي/, '#8272dc'],
   [/rose|pink|وردي/, '#ee7fac'],

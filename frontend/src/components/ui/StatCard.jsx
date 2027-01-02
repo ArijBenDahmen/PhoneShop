@@ -2,13 +2,13 @@ import Tilt from './Tilt'
 import { cn } from '../../utils/cn'
 
 const iconTones = {
-  primary: 'bg-primary shadow-[0_4px_0_#122c94]',
+  primary: 'bg-primary shadow-[0_4px_0_#002a48]',
   success: 'bg-[#0f8f6a] shadow-[0_4px_0_#085a43]',
   warning: 'bg-[#c07a10] shadow-[0_4px_0_#7d4c03]',
   danger: 'bg-danger shadow-[0_4px_0_#861229]',
-  info: 'bg-primary shadow-[0_4px_0_#122c94]',
-  navy: 'bg-navy shadow-[0_4px_0_#0a153d]',
-  bloom: 'bg-bloom shadow-[0_4px_0_#97184f]',
+  info: 'bg-primary shadow-[0_4px_0_#002a48]',
+  navy: 'bg-navy shadow-[0_4px_0_#001d33]',
+  bloom: 'bg-bloom shadow-[0_4px_0_#7a3210]',
 }
 
 export default function StatCard({ label, value, icon: Icon, tone = 'primary', hint }) {

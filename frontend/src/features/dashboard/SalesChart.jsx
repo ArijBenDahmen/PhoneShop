@@ -99,20 +99,20 @@ export default function SalesChart() {
             <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#1E45D8" stopOpacity={0.28} />
-                  <stop offset="95%" stopColor="#1E45D8" stopOpacity={0.02} />
+                  <stop offset="5%" stopColor="#00477a" stopOpacity={0.28} />
+                  <stop offset="95%" stopColor="#00477a" stopOpacity={0.02} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#DCE4FB" />
-              <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#56618A' }} />
-              <YAxis tick={{ fontSize: 12, fill: '#56618A' }} width={70} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#e4dccd" />
+              <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#5c625f' }} />
+              <YAxis tick={{ fontSize: 12, fill: '#5c625f' }} width={70} />
               <Tooltip
                 formatter={(value) => [formatCurrency(value, i18n.language), t('dashboard.salesChart')]}
               />
               <Area
                 type="monotone"
                 dataKey="total"
-                stroke="#1E45D8"
+                stroke="#00477a"
                 fill="url(#salesFill)"
                 strokeWidth={2}
               />

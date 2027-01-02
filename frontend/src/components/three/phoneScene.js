@@ -73,7 +73,7 @@ export function createPhoneScene(canvas, { color, draw, open = 0, turn = -0.5, t
   scene.environmentIntensity = 0.75
   const sun = new DirectionalLight('#ffffff', 2.4)
   sun.position.set(-8, 14, 16)
-  const rim = new DirectionalLight('#ff8fbd', 1.6)
+  const rim = new DirectionalLight('#e59a74', 1.6)
   rim.position.set(14, -4, -8)
   scene.add(sun, rim)
 
@@ -83,12 +83,12 @@ export function createPhoneScene(canvas, { color, draw, open = 0, turn = -0.5, t
 
   const shell = new MeshPhysicalMaterial({ color, metalness: 0.55, roughness: 0.3, clearcoat: 0.7, clearcoatRoughness: 0.25 })
   const frameMetal = new MeshStandardMaterial({ color, metalness: 0.95, roughness: 0.24 })
-  const dark = new MeshStandardMaterial({ color: '#0c1533', metalness: 0.4, roughness: 0.45 })
-  const board = new MeshStandardMaterial({ color: '#17389f', metalness: 0.15, roughness: 0.6 })
+  const dark = new MeshStandardMaterial({ color: '#0b1a26', metalness: 0.4, roughness: 0.45 })
+  const board = new MeshStandardMaterial({ color: '#00477a', metalness: 0.15, roughness: 0.6 })
   const cell = new MeshStandardMaterial({ color: '#eef2ff', metalness: 0.1, roughness: 0.5 })
-  const pink = new MeshStandardMaterial({ color: '#e2367f', metalness: 0.35, roughness: 0.35 })
-  const steel = new MeshStandardMaterial({ color: '#c9d3f2', metalness: 0.95, roughness: 0.22 })
-  const lens = new MeshPhysicalMaterial({ color: '#060b1c', metalness: 0.2, roughness: 0.05, clearcoat: 1 })
+  const pink = new MeshStandardMaterial({ color: '#c16333', metalness: 0.35, roughness: 0.35 })
+  const steel = new MeshStandardMaterial({ color: '#d8d2c6', metalness: 0.95, roughness: 0.22 })
+  const lens = new MeshPhysicalMaterial({ color: '#07131d', metalness: 0.2, roughness: 0.05, clearcoat: 1 })
 
   const layers = []
   const layer = (closed, opened, ...meshes) => {
@@ -106,7 +106,7 @@ export function createPhoneScene(canvas, { color, draw, open = 0, turn = -0.5, t
 
   // vitre
   const glass = plate(W - 0.12, H - 0.12, 1.14, 0.06, new MeshPhysicalMaterial({
-    color: '#dfe8ff', transparent: true, opacity: 0.08, roughness: 0.02, metalness: 0, clearcoat: 1, depthWrite: false,
+    color: '#fdf8ef', transparent: true, opacity: 0.08, roughness: 0.02, metalness: 0, clearcoat: 1, depthWrite: false,
   }))
   glass.renderOrder = 2
   layer(0.43, 5.6, glass)

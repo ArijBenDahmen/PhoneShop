@@ -67,7 +67,7 @@ export default function Header({ onOpenMobile }) {
   }
 
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-surface/95">
+    <header className="sticky top-0 z-20 bg-canvas/95">
       <div className="flex min-h-14 flex-wrap items-center gap-1.5 px-3 py-1.5 sm:min-h-16 sm:gap-3 sm:px-4 sm:py-2.5 lg:px-6">
         <button
           type="button"
@@ -94,7 +94,7 @@ export default function Header({ onOpenMobile }) {
             }}
             onFocus={() => setSearchOpen(true)}
             placeholder={t('header.searchPlaceholder')}
-            className="h-11 w-56 rounded-lg border border-line bg-side ps-9 pe-3 text-sm outline-none transition-colors focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/15 lg:w-full"
+            className="h-11 w-56 rounded-lg border border-line bg-surface ps-9 pe-3 text-sm outline-none transition-colors focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/15 lg:w-full"
           />
           {searchOpen ? (
             <div className="absolute end-0 rise mt-2 w-80 rounded-xl border border-line bg-white p-2 shadow-lg">
@@ -131,7 +131,7 @@ export default function Header({ onOpenMobile }) {
           <select
             value={i18n.language}
             onChange={(event) => i18n.changeLanguage(event.target.value)}
-            className="h-11 rounded-lg border border-line bg-side px-3 text-sm outline-none focus:border-primary"
+            className="h-11 rounded-lg border border-line bg-surface px-3 text-sm outline-none focus:border-primary"
             aria-label={t('header.language')}
           >
             <option value="fr">{t('header.french')}</option>
@@ -152,7 +152,7 @@ export default function Header({ onOpenMobile }) {
             className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-soft"
             onClick={() => setProfileOpen((value) => !value)}
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-navy text-white shadow-[0_3px_0_#0a153d]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-navy text-white shadow-[0_3px_0_#001d33]">
               <UserRound size={16} />
             </span>
             <span className="hidden text-start 2xl:block">

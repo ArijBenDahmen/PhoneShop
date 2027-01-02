@@ -19,7 +19,7 @@ export default function DataTable({
 
   if (desktop) {
     return (
-      <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+      <div className="overflow-x-auto card">
         <table className="w-full text-sm">
           <thead className="bg-side text-muted">
             <tr>
@@ -56,7 +56,7 @@ export default function DataTable({
   return (
     <div className="space-y-3">
       {rows.map((row) => (
-        <article key={row[rowKey]} className="rounded-lg border border-line bg-surface p-4 shadow-sm">
+        <article key={row[rowKey]} className="card p-4">
           <dl className="space-y-2">
             {columns.map((column) => (
               <div key={column.key} className={column.centered ? 'grid justify-items-center gap-1.5' : 'flex items-start justify-between gap-3'}>

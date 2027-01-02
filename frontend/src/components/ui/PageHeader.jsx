@@ -16,7 +16,7 @@ export default function PageHeader({ title, subtitle, actions }) {
   if (slots) {
     return (
       <>
-        {createPortal(<h1 className="truncate text-xl font-bold text-ink">{title}</h1>, slots.titleSlot)}
+        {createPortal(<h1 className="font-display truncate py-1 text-xl font-semibold text-ink">{title}</h1>, slots.titleSlot)}
         {actions ? createPortal(actions, slots.actionSlot) : null}
       </>
     )
@@ -25,7 +25,7 @@ export default function PageHeader({ title, subtitle, actions }) {
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="text-2xl font-bold text-ink">{title}</h1>
+        <h1 className="font-display text-2xl font-semibold text-ink">{title}</h1>
         {subtitle ? <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">{subtitle}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}

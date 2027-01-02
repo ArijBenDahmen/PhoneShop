@@ -22,7 +22,7 @@ export default function AppLayout() {
         <div className="no-print">
           <Header onOpenMobile={() => setMobileOpen(true)} />
         </div>
-        <main key={pathname} className="min-w-0 flex-1 px-3 py-4 sm:px-4 lg:px-6">
+        <main key={pathname} className="min-w-0 flex-1 px-3 py-4 sm:px-4 lg:px-6 lg:py-6">
           <Outlet />
         </main>
       </div>

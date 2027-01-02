@@ -43,6 +43,7 @@
     "confirm": "Confirmer"
   },
   "auth": {
+    "phoneLabel": "Téléphone en 3D dont les pièces s’assemblent",
     "title": "Connexion",
     "subtitle": "Entrez votre nom et votre mot de passe",
     "username": "Identifiant",
@@ -542,6 +543,8 @@
     "capitalMissing": "Produits sans prix d’achat : {{total}}"
   },
   "home": {
+    "week": "7 derniers jours",
+    "phoneLabel": "Téléphone en 3D affichant les ventes des 7 derniers jours",
     "today": "Aujourd’hui",
     "sold": "Vendu",
     "profit": "Bénéfice",

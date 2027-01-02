@@ -11,16 +11,16 @@ export default function MorePage() {
   return (
     <div>
       <PageHeader title={t('nav.more')} />
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {visibleMoreItems(user).map((item) => {
           const Icon = item.icon
           return (
             <Link
               key={item.to}
               to={item.to}
-              className="lift flex items-center gap-4 rounded-lg bg-surface px-5 py-5"
+              className="card lift flex items-center gap-4 px-5 py-5"
             >
-              <span className="accent flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl">
+              <span className="art accent flex h-12 w-12 shrink-0 items-center justify-center rounded-xl shadow-[0_4px_0_#122c94]">
                 <Icon size={20} />
               </span>
               <span className="text-base font-semibold text-ink">{t(`nav.${item.key}`)}</span>

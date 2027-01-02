@@ -10,6 +10,7 @@ import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 import Select from '../../components/ui/Select'
 import Modal from '../../components/ui/Modal'
+import ProductThumb from '../../components/ProductThumb'
 import DataTable from '../../components/ui/DataTable'
 import Badge, { statusTone } from '../../components/ui/Badge'
 import Skeleton from '../../components/ui/Skeleton'
@@ -109,7 +110,16 @@ export default function StockPage() {
 
   const columns = [
     { key: 'sku', label: t('catalog.code') },
-    { key: 'name', label: t('crud.name') },
+    {
+      key: 'name',
+      label: t('crud.name'),
+      render: (row) => (
+        <span className="inline-flex items-center gap-3">
+          <ProductThumb product={row} />
+          <span>{row.name}</span>
+        </span>
+      ),
+    },
     { key: 'quantity', label: t('crud.quantity') },
     { key: 'minQuantity', label: t('crud.minQuantity') },
     {
@@ -159,7 +169,7 @@ export default function StockPage() {
         {stock.loading ? (
           <Skeleton className="h-64 w-full" />
         ) : stock.error ? (
-          <div className="rounded-lg border border-line bg-surface p-6 text-center">
+          <div className="card p-6 text-center">
             <p className="text-sm text-muted">{t('common.error')}</p>
             <Button className="mt-3" onClick={stock.reload}>
               {t('common.retry')}

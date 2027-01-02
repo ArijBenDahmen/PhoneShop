@@ -30,7 +30,7 @@ export default function RecentSales({ sales, loading }) {
   ]
 
   return (
-    <section className="rounded-lg border border-line bg-surface p-4 lg:p-5">
+    <section className="card p-4 lg:p-5">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="font-display text-lg font-bold text-ink">{t('dashboard.recentSales')}</h2>
         <Link to="/sales" className="text-sm font-medium text-primary">

@@ -1,41 +1,49 @@
 @import "tailwindcss";
+@import "@fontsource-variable/readex-pro";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-arabic: "Cairo", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Readex Pro Variable", "Readex Pro", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  --font-arabic: var(--font-sans);
 
-  --color-navy: #1c1917;
-  --color-navy-soft: #44403c;
-  --color-primary: #1c1917;
-  --color-primary-hover: #000000;
-  --color-primary-soft: #efedeb;
+  /* bleu cobalt de Sidi Bou Saïd, blanc, et une touche bougainvillier */
+  --color-navy: #12235e;
+  --color-navy-soft: #1c337f;
+  --color-primary: #1e45d8;
+  --color-primary-hover: #1837b3;
+  --color-primary-soft: #e6ecff;
+  --color-bloom: #e2367f;
+  --color-bloom-soft: #ffe6f0;
 
-  --color-success: #176b52;
-  --color-success-soft: #e7f3ee;
-  --color-warning: #8f5608;
-  --color-warning-soft: #faf0dc;
-  --color-danger: #b42318;
-  --color-danger-soft: #fbe9e7;
-  --color-info: #44403c;
-  --color-info-soft: #efedeb;
+  --color-success: #0b7355;
+  --color-success-soft: #daf5eb;
+  --color-warning: #8f5200;
+  --color-warning-soft: #fff0d3;
+  --color-danger: #c21f3f;
+  --color-danger-soft: #ffe5ea;
+  --color-info: #1e45d8;
+  --color-info-soft: #e6ecff;
 
   --color-surface: #ffffff;
-  --color-canvas: #ffffff;
-  --color-soft: #f5f5f4;
-  --color-side: #fafaf9;
-  --color-line: #e7e5e4;
-  --color-muted: #6b6662;
-  --color-ink: #1c1917;
+  --color-canvas: #f2f5ff;
+  --color-soft: #eef2ff;
+  --color-side: #f7f9ff;
+  --color-line: #dce4fb;
+  --color-line-strong: #b9c6ee;
+  --color-muted: #56618a;
+  --color-ink: #101b3d;
 
-  --radius-xl: 0.5rem;
-  --radius-2xl: 0.5rem;
-  --radius-3xl: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.25rem;
+
+  --shadow-lg: 0 2px 4px rgb(18 35 94 / .06), 0 18px 40px -12px rgb(18 35 94 / .28);
+  --shadow-xl: 0 4px 8px rgb(18 35 94 / .08), 0 32px 64px -16px rgb(18 35 94 / .45);
 }
 
 html, body, #root { min-height: 100%; }
 html { font-family: var(--font-sans); }
-html[lang="ar"] { font-family: var(--font-arabic); }
 
 body {
   margin: 0;
@@ -55,15 +63,80 @@ body {
   button, a { touch-action: manipulation; }
 }
 button:not(:disabled), select, a { cursor: pointer; }
-:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+:focus-visible:not(input, select, textarea) { outline: 2px solid var(--color-bloom); outline-offset: 2px; }
 
-.font-display { font-family: var(--font-display); letter-spacing: -0.02em; }
-html[lang="ar"] .font-display { font-family: var(--font-arabic); letter-spacing: 0; }
+.font-display { letter-spacing: -0.02em; }
+html[lang="ar"] .font-display { letter-spacing: 0; }
+::selection { background: var(--color-primary); color: #fff; }
 
-.accent { background-color: var(--color-ink); color: #fff; }
-.hero { color: #fff; border-radius: 0.5rem; background-color: var(--color-ink); }
-.lift { transition: background-color .15s; }
-.lift:hover { background-color: var(--color-side); }
+@layer components {
+  /* surfaces */
+  .card {
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-2xl);
+    background: var(--color-surface);
+    box-shadow: 0 1px 0 #fff inset, 0 2px 0 var(--color-line), 0 14px 28px -20px rgb(18 35 94 / .35);
+  }
+  .accent { background-color: var(--color-primary); color: #fff; }
+  .hero {
+    color: #fff;
+    border-radius: var(--radius-3xl);
+    background: radial-gradient(120% 140% at 85% 20%, #3763f7 0%, var(--color-primary) 42%, #16309a 100%);
+  }
+  .door { background: linear-gradient(180deg, #1a3aa8, var(--color-navy)); color: #fff; }
+
+  /* touches en relief : elles s'enfoncent quand on appuie */
+  .key {
+    --edge: var(--color-line-strong);
+    box-shadow: 0 3px 0 var(--edge);
+    transition: transform .12s, box-shadow .12s, background-color .15s, color .15s;
+  }
+  .key:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 0 var(--edge); }
+  .key:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 var(--edge); }
+  .key-primary { --edge: #122c94; }
+  .key-navy { --edge: #0a153d; }
+  .key-danger { --edge: #861229; }
+
+  .lift { transition: transform .2s ease-out, box-shadow .2s ease-out, border-color .2s; }
+  .lift .art { transition: transform .3s cubic-bezier(.2, 1.4, .4, 1); }
+  @media (hover: hover) {
+    .lift:hover:not(:disabled) {
+      transform: translateY(-4px);
+      border-color: var(--color-line-strong);
+      box-shadow: 0 2px 0 var(--color-line), 0 22px 34px -18px rgb(18 35 94 / .45);
+    }
+    .lift:hover:not(:disabled) .art { transform: translateY(-4px) rotate(-5deg) scale(1.08); }
+  }
+  .lift:active:not(:disabled) { transform: translateY(1px); }
+
+  /* cartes qui s'inclinent sous le curseur (voir Tilt.jsx) */
+  .tilt {
+    transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform .25s ease-out;
+  }
+
+  /* barre en volume */
+  .bar3d {
+    border-radius: 3px;
+    background: linear-gradient(180deg, #7f9bff 0 30%, var(--color-primary) 30%);
+    box-shadow: 0 2px 0 #122c94;
+  }
+  .bar3d-main { background: linear-gradient(180deg, #ff8fbd 0 30%, var(--color-bloom) 30%); box-shadow: 0 2px 0 #97184f; }
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes tip-in { from { opacity: 0; transform: perspective(900px) translateY(40px) rotateX(-14deg); } }
+@keyframes float { 50% { transform: translateY(-10px); } }
+@keyframes fade { from { opacity: 0; } }
+.rise { animation: rise .4s cubic-bezier(.2, .8, .3, 1) backwards; }
+.tip-in { animation: tip-in .32s cubic-bezier(.2, .9, .3, 1) backwards; }
+.float { animation: float 5s ease-in-out infinite; }
+.fade { animation: fade .2s backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+  .tilt { transform: none; }
+}
 
 tbody tr:hover { background-color: var(--color-side); }
 

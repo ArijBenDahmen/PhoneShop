@@ -10,8 +10,8 @@ export default function Select({ label, error, className, id, children, ...props
         id={selectId}
         aria-invalid={error ? true : undefined}
         className={cn(
-          'h-12 w-full min-w-0 truncate rounded-lg border bg-white px-3 text-base text-ink outline-none transition-colors focus:ring-2 sm:text-sm',
-          error ? 'border-danger focus:ring-danger/15' : 'border-stone-300 focus:border-primary focus:ring-primary/10',
+          'h-12 w-full min-w-0 truncate rounded-lg border bg-white px-3 text-base text-ink outline-none transition-colors shadow-[inset_0_2px_3px_rgb(18_35_94/.06)] focus:ring-4 sm:text-sm',
+          error ? 'border-danger focus:ring-danger/15' : 'border-line-strong focus:border-primary focus:ring-primary/15',
           className,
         )}
         {...props}

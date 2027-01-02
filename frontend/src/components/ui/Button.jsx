@@ -1,11 +1,11 @@
 import { cn } from '../../utils/cn'
 
 const variants = {
-  primary: 'accent hover:brightness-125',
-  secondary: 'bg-white text-ink border border-line hover:bg-soft',
-  ghost: 'bg-transparent text-ink hover:bg-soft',
-  danger: 'bg-danger text-white hover:bg-red-800',
-  navy: 'bg-navy text-white hover:bg-navy-soft',
+  primary: 'key key-primary bg-primary text-white hover:bg-primary-hover',
+  secondary: 'key bg-white text-ink border border-line-strong hover:bg-side',
+  ghost: 'bg-transparent text-ink transition-colors hover:bg-primary-soft hover:text-primary',
+  danger: 'key key-danger bg-danger text-white hover:bg-[#a81835]',
+  navy: 'key key-navy bg-navy text-white hover:bg-navy-soft',
 }
 
 const sizes = {
@@ -27,7 +27,7 @@ export default function Button({
     <button
       type={type}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex items-center justify-center gap-2 rounded-lg font-semibold disabled:cursor-not-allowed disabled:opacity-60',
         variants[variant],
         sizes[size],
         className,

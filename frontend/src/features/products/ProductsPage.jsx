@@ -354,7 +354,7 @@ export default function ProductsPage() {
       {loading ? (
         <Skeleton className="h-64 w-full" />
       ) : error ? (
-        <div className="rounded-lg border border-line bg-surface p-6 text-center">
+        <div className="card p-6 text-center">
           <p className="text-sm text-muted">{t('common.error')}</p>
           <Button className="mt-3" onClick={reload}>
             {t('common.retry')}
@@ -365,10 +365,10 @@ export default function ProductsPage() {
           {!rows.length ? (
             <EmptyState icon={Package} title={t('pages.products.emptyTitle')} description={t('pages.products.emptyDescription')} />
           ) : (
-            <ul className="border-t border-line">
+            <ul className="card px-3 sm:px-4">
               {rows.map((row) => (
-                <li key={row.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line py-3 xl:flex-nowrap">
-                  <ProductThumb />
+                <li key={row.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line py-3 last:border-b-0 xl:flex-nowrap">
+                  <ProductThumb product={row} />
                   <Link to={`/products/${row.id}`} className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-ink">{row.name}</p>
                     <p className="truncate text-xs text-muted">

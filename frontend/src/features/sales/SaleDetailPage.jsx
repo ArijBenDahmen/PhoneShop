@@ -44,7 +44,7 @@ export default function SaleDetailPage() {
   if (loading) return <Skeleton className="h-64 w-full" />
   if (error || !data) {
     return (
-      <div className="rounded-lg border border-line bg-surface p-6 text-center">
+      <div className="card p-6 text-center">
         <p className="text-sm text-muted">{t('common.error')}</p>
         <Button className="mt-3" onClick={reload}>
           {t('common.retry')}
@@ -109,7 +109,7 @@ export default function SaleDetailPage() {
           </p>
         )}
 
-        <div className="mb-6 grid gap-3 rounded-lg border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mb-6 grid gap-3 card p-4 sm:grid-cols-2 lg:grid-cols-4">
           <p>{t('table.date')}: {formatDateTime(data.date, i18n.language)}</p>
           <p>{t('pos.total')}: {formatCurrency(data.total, i18n.language)}</p>
           <p>{t('pos.remainingDue')}: {formatCurrency(data.remainingDue, i18n.language)}</p>
@@ -117,7 +117,7 @@ export default function SaleDetailPage() {
         </div>
 
         {data.cancelled ? (
-          <p className="mb-4 rounded-lg border border-line bg-surface p-4 text-sm">
+          <p className="mb-4 card p-4 text-sm">
             {t('pos.cancelReason')}: {data.cancelReason}
           </p>
         ) : null}

@@ -8,7 +8,7 @@ export default function BottomNav() {
   const { pathname } = useLocation()
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 grid h-[var(--bottom-nav)] grid-cols-5 border-t border-line bg-surface px-1 pt-1 pb-[calc(.25rem+env(safe-area-inset-bottom))] text-ink lg:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-30 grid h-[var(--bottom-nav)] grid-cols-5 rounded-t-2xl bg-navy px-1 pt-1 shadow-[0_-10px_30px_-12px_rgb(18_35_94/.5)] pb-[calc(.25rem+env(safe-area-inset-bottom))] lg:hidden">
       {mainNavItems.map((item) => {
         const Icon = item.icon
         return (
@@ -18,8 +18,8 @@ export default function BottomNav() {
             end={item.end}
             className={({ isActive }) =>
               cn(
-                'flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg text-[clamp(10px,2.85vw,12px)] font-semibold',
-                isActive || (item.to === '/more' && isMorePath(pathname)) ? 'bg-primary-soft text-ink' : 'text-muted',
+                'flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl transition-colors text-[clamp(10px,2.85vw,12px)] font-semibold',
+                isActive || (item.to === '/more' && isMorePath(pathname)) ? 'bg-white text-primary shadow-[0_3px_0_#0a153d]' : 'text-white/75',
               )
             }
           >

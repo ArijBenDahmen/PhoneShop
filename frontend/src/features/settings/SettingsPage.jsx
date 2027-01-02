@@ -87,12 +87,12 @@ export default function SettingsPage() {
       {loading ? (
         <Skeleton className="h-64 w-full" />
       ) : error ? (
-        <div className="rounded-lg border border-line bg-surface p-6 text-center">
+        <div className="card p-6 text-center">
           <p className="text-sm text-muted">{t('common.error')}</p>
           <Button className="mt-3" onClick={reload}>{t('common.retry')}</Button>
         </div>
       ) : (
-        <form className="max-w-xl space-y-3 rounded-lg border border-line bg-surface p-5" onSubmit={handleSubmit(onSubmit)}>
+        <form className="max-w-xl space-y-3 card p-5" onSubmit={handleSubmit(onSubmit)}>
           {!owner ? <p className="text-sm text-muted">{t('auth.settingsReadOnly')}</p> : null}
           <Input label={t('crud.shopName')} disabled={!owner} {...register('shopName')} />
           <Input label={t('crud.city')} disabled={!owner} {...register('city')} />
@@ -111,7 +111,7 @@ export default function SettingsPage() {
       )}
 
       {owner ? (
-        <section className="max-w-xl space-y-4 rounded-lg border border-line bg-surface p-5">
+        <section className="max-w-xl space-y-4 card p-5">
           <div>
             <h2 className="font-display text-xl font-bold">{t('auth.teamTitle')}</h2>
             <p className="mt-1 text-sm text-muted">{t('auth.teamOwnerHint')}</p>

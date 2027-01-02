@@ -67,11 +67,11 @@ export default function Header({ onOpenMobile }) {
   }
 
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-surface">
+    <header className="sticky top-0 z-20 border-b border-line bg-surface/95">
       <div className="flex min-h-14 flex-wrap items-center gap-1.5 px-3 py-1.5 sm:min-h-16 sm:gap-3 sm:px-4 sm:py-2.5 lg:px-6">
         <button
           type="button"
-          className="rounded-2xl p-2 text-ink hover:bg-white lg:hidden"
+          className="rounded-xl p-2 text-ink hover:bg-primary-soft lg:hidden"
           onClick={onOpenMobile}
           aria-label={t('nav.openMenu')}
         >
@@ -80,11 +80,11 @@ export default function Header({ onOpenMobile }) {
 
         <div className="min-w-0 max-lg:flex-1">
           <div id="page-title" className="peer" />
-          <h1 className="truncate text-xl font-bold text-ink peer-[:not(:empty)]:hidden">{t(titleKey)}</h1>
+          <h1 className="font-display truncate py-1 text-xl font-semibold text-ink peer-[:not(:empty)]:hidden">{t(titleKey)}</h1>
         </div>
         <div className="hidden flex-1 max-xl:lg:block" />
 
-        <div className="relative hidden md:block lg:min-w-48 lg:max-w-md lg:flex-1" ref={searchRef}>
+        <div className="relative hidden md:block lg:me-auto lg:min-w-48 lg:max-w-md lg:flex-1" ref={searchRef}>
           <Search size={16} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted" />
           <input
             value={query}
@@ -94,10 +94,10 @@ export default function Header({ onOpenMobile }) {
             }}
             onFocus={() => setSearchOpen(true)}
             placeholder={t('header.searchPlaceholder')}
-            className="h-11 w-56 rounded-lg border border-line bg-white ps-9 pe-3 text-sm outline-none focus:border-primary lg:w-full"
+            className="h-11 w-56 rounded-lg border border-line bg-side ps-9 pe-3 text-sm outline-none transition-colors focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/15 lg:w-full"
           />
           {searchOpen ? (
-            <div className="absolute end-0 mt-2 w-80 rounded-xl border border-line bg-white p-2 shadow-lg">
+            <div className="absolute end-0 rise mt-2 w-80 rounded-xl border border-line bg-white p-2 shadow-lg">
               {query.trim().length < 2 ? (
                 <p className="px-3 py-2 text-sm text-muted">{t('header.searchHint')}</p>
               ) : results.length === 0 ? (
@@ -107,7 +107,7 @@ export default function Header({ onOpenMobile }) {
                   <Link
                     key={`${item.type}-${item.id}`}
                     to={item.href}
-                    className="block rounded-lg px-3 py-2 hover:bg-slate-50"
+                    className="block rounded-lg px-3 py-2 hover:bg-soft"
                     onClick={() => {
                       setSearchOpen(false)
                       setQuery('')
@@ -131,7 +131,7 @@ export default function Header({ onOpenMobile }) {
           <select
             value={i18n.language}
             onChange={(event) => i18n.changeLanguage(event.target.value)}
-            className="h-11 rounded-2xl border border-line bg-white/80 px-3 text-sm outline-none focus:border-primary"
+            className="h-11 rounded-lg border border-line bg-side px-3 text-sm outline-none focus:border-primary"
             aria-label={t('header.language')}
           >
             <option value="fr">{t('header.french')}</option>
@@ -149,10 +149,10 @@ export default function Header({ onOpenMobile }) {
         <div className="relative" ref={profileRef}>
           <button
             type="button"
-            className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-slate-100"
+            className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-soft"
             onClick={() => setProfileOpen((value) => !value)}
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-navy text-white">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-navy text-white shadow-[0_3px_0_#0a153d]">
               <UserRound size={16} />
             </span>
             <span className="hidden text-start 2xl:block">
@@ -162,7 +162,7 @@ export default function Header({ onOpenMobile }) {
             <ChevronDown size={16} className="hidden text-muted 2xl:block" />
           </button>
           {profileOpen ? (
-            <div className="absolute end-0 mt-2 w-48 rounded-xl border border-line bg-white p-1 shadow-lg">
+            <div className="absolute end-0 rise mt-2 w-48 rounded-xl border border-line bg-white p-1 shadow-lg">
               <button
                 type="button"
                 className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-danger hover:bg-danger-soft"

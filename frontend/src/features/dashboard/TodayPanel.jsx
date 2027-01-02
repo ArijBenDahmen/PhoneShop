@@ -1,36 +1,37 @@
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ScanLine, Wrench } from 'lucide-react'
-import StatStrip from '../../components/ui/StatStrip'
+import Phone3D from '../../components/three/Phone3D'
+import { drawSales } from '../../components/three/screens'
 import { useAsync } from '../../hooks/useAsync'
 import { getSales } from '../../services/saleService'
 import { getReadyRepairs } from '../../services/repairService'
 import { useAuth } from '../../app/AuthContext'
 import { isOwner } from '../../utils/permissions'
 import { repairAmount } from '../../utils/calculations'
-import { formatCurrency, formatDate, formatNumber, getLocale, isSameDay } from '../../utils/format'
+import { addDays, formatCurrency, formatDate, formatNumber, getLocale, isSameDay } from '../../utils/format'
 
 function Row({ to, icon: Icon, title, subtitle, when, amount }) {
   return (
-    <Link to={to} className="flex items-center gap-3 border-b border-line py-3 hover:bg-side">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line bg-soft text-muted">
+    <Link to={to} className="flex items-center gap-3 border-t border-line px-4 py-3 transition-colors hover:bg-side">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
         <Icon size={20} />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-bold text-ink">{title}</span>
-        <span className="block truncate text-xs text-muted">{subtitle}</span>
+        <span className="block truncate text-xs text-muted">{[when, subtitle].filter(Boolean).join(' · ')}</span>
       </span>
-      <span className="hidden border-s border-line ps-3 text-sm text-muted sm:block sm:w-28">{when}</span>
-      <span className="border-s border-line ps-3 text-end text-sm font-bold text-ink sm:w-32">{amount}</span>
+      <span className="shrink-0 text-end text-sm font-bold text-ink">{amount}</span>
     </Link>
   )
 }
 
 function List({ title, empty, children }) {
   return (
-    <section>
-      <h2 className="text-[15px] font-bold text-ink">{title}</h2>
-      {children.length ? children : <p className="border-b border-line py-4 text-sm text-muted">{empty}</p>}
+    <section className="card overflow-hidden">
+      <h2 className="font-display px-4 py-3.5 text-lg font-semibold text-ink">{title}</h2>
+      {children.length ? children : <p className="border-t border-line px-4 py-6 text-sm text-muted">{empty}</p>}
     </section>
   )
 }
@@ -52,17 +53,55 @@ export default function TodayPanel() {
       ? new Intl.DateTimeFormat(getLocale(i18n.language), { hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(date))
       : formatDate(date, i18n.language, { year: undefined })
 
+  const soldToday = sum(today, (sale) => sale.total)
+  const stats = [
+    ...(owner ? [{ label: t('home.profit'), value: value(money(sum(today, (sale) => sale.total - (sale.cost || 0)))) }] : []),
+    { label: t('home.count'), value: value(formatNumber(today.length, i18n.language)) },
+    { label: t('home.credit'), value: value(money(sum(active, (sale) => Math.max(0, sale.total - sale.paid)))), wide: owner },
+  ]
+
+  // l'écran du téléphone 3D affiche les ventes des sept derniers jours
+  const screen = useMemo(() => {
+    const date = new Date()
+    const weekday = new Intl.DateTimeFormat(getLocale(i18n.language), { weekday: 'narrow' })
+    const days = Array.from({ length: 7 }, (_, index) => {
+      const day = addDays(date, index - 6)
+      const total = (sales.data || [])
+        .filter((sale) => !sale.cancelled && isSameDay(sale.date, day))
+        .reduce((amount, sale) => amount + (Number(sale.total) || 0), 0)
+      return { label: weekday.format(day), total }
+    })
+    return drawSales({
+      title: t('home.week'),
+      value: formatCurrency(days.reduce((amount, day) => amount + day.total, 0), i18n.language),
+      days,
+      rtl: i18n.language === 'ar',
+    })
+  }, [sales.data, i18n.language, t])
+
   return (
     <div className="space-y-6">
-      <StatStrip
-        title={t('home.today')}
-        items={[
-          { label: t('home.sold'), value: value(money(sum(today, (sale) => sale.total))) },
-          ...(owner ? [{ label: t('home.profit'), value: value(money(sum(today, (sale) => sale.total - (sale.cost || 0)))) }] : []),
-          { label: t('home.count'), value: value(formatNumber(today.length, i18n.language)) },
-          { label: t('home.credit'), value: value(money(sum(active, (sale) => Math.max(0, sale.total - sale.paid)))) },
-        ]}
-      />
+      <section className="hero relative grid overflow-hidden md:grid-cols-[minmax(0,1fr)_300px] lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="flex flex-col justify-between gap-8 p-5 max-md:pb-0 sm:p-8">
+          <div>
+            <h2 className="text-base text-white/85">{t('home.today')}</h2>
+            <p className="font-display mt-1 text-4xl font-semibold break-words sm:text-5xl">{value(money(soldToday))}</p>
+            <p className="mt-2 text-sm text-white/85">{t('home.sold')}</p>
+          </div>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-5 sm:flex sm:gap-x-8">
+            {stats.map((item) => (
+              <div key={item.label} className={item.wide ? 'max-sm:col-span-2' : ''}>
+                <dt className="text-sm text-white/80">{item.label}</dt>
+                <dd className="font-display mt-0.5 text-xl font-semibold">{item.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div className="h-72 md:h-80">
+          <Phone3D draw={screen} turn={-0.5} tilt={0.16} room={0.88} label={t('home.phoneLabel')} />
+        </div>
+      </section>
+      <div className="grid items-start gap-6 xl:grid-cols-2">
       <List title={t('home.lastSales')} empty={t('dashboard.noSales')}>
         {active.slice(0, 5).map((sale) => (
           <Row
@@ -89,6 +128,7 @@ export default function TodayPanel() {
           />
         ))}
       </List>
+      </div>
     </div>
   )
 }

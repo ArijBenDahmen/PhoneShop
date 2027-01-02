@@ -9,6 +9,7 @@ import CapitalCard from '../../components/CapitalCard'
 import { useAsync } from '../../hooks/useAsync'
 import { getSalesReport } from '../../services/dashboardService'
 import { getProducts } from '../../services/productService'
+import ProductThumb from '../../components/ProductThumb'
 import { formatCurrency, formatNumber, getLocale, toInputDate } from '../../utils/format'
 
 const PERIODS = ['day', 'month', 'year']
@@ -53,7 +54,7 @@ export default function SalesReport() {
 
   return (
     <section className="space-y-4">
-      <h2 className="pt-2 text-lg font-bold text-ink">{t('report.title')}</h2>
+      <h2 className="font-display pt-2 text-lg font-semibold text-ink">{t('report.title')}</h2>
       {products.data ? <CapitalCard products={products.data} /> : null}
       <div className="grid grid-cols-3 gap-2">
         {PERIODS.map((item) => (
@@ -83,12 +84,13 @@ export default function SalesReport() {
             ]}
           />
 
-          <div className="border border-line rounded-3xl bg-surface p-4">
+          <div className="card p-4">
             <h3 className="mb-2 font-bold text-ink">{t('report.products')}</h3>
             {data.products.length ? (
               <ul className="divide-y divide-line">
                 {data.products.map((product) => (
                   <li key={product.id} className="flex items-center gap-3 py-2 text-sm">
+                    <ProductThumb product={product} />
                     <span className="min-w-0 flex-1 font-semibold">{product.name}</span>
                     <span className="text-muted">× {number(product.qty)}</span>
                     <span className="font-bold">{money(product.total)}</span>
@@ -101,7 +103,7 @@ export default function SalesReport() {
           </div>
 
           {data.rows.length ? (
-            <div className="border border-line rounded-3xl bg-surface p-4">
+            <div className="card p-4">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <h3 className="font-bold text-ink">{t('report.history')}</h3>
                 <Button size="sm" variant="secondary" onClick={download}>
@@ -115,14 +117,14 @@ export default function SalesReport() {
                     key={row.key}
                     type="button"
                     onClick={() => select(row.key)}
-                    className={`block w-full rounded-2xl px-3 py-2 text-start ${row.key === data.key ? 'bg-primary-soft' : 'bg-soft'}`}
+                    className={`block w-full rounded-xl px-3 py-2 text-start transition-colors ${row.key === data.key ? 'bg-primary-soft' : 'bg-side hover:bg-soft'}`}
                   >
                     <span className="flex flex-wrap justify-between gap-x-3 text-sm">
                       <span className="font-semibold">{label(row.key)}</span>
                       <span className="font-bold">{money(row.total)}</span>
                     </span>
-                    <span className="mt-1 block h-2 rounded-full bg-line">
-                      <span className="accent block h-2 rounded-full" style={{ width: `${Math.round((row.total / best) * 100)}%` }} />
+                    <span className="mt-2 mb-1 block h-3 rounded-sm bg-white">
+                      <span className={`block h-3 ${row.key === data.key ? 'bar3d bar3d-main' : 'bar3d'}`} style={{ width: `${Math.round((row.total / best) * 100)}%` }} />
                     </span>
                   </button>
                 ))}

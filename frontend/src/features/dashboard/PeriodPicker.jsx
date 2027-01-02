@@ -9,7 +9,7 @@ function parse(value) {
   return new Date(year, month - 1, day)
 }
 
-const arrowClass = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/80 text-ink transition-colors hover:bg-primary-soft hover:text-primary'
+const arrowClass = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-ink transition-colors hover:bg-primary-soft hover:text-primary'
 const headerArrowClass = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15 transition-colors hover:bg-white/30'
 
 function cellClass(selected, current) {
@@ -104,7 +104,7 @@ export default function PeriodPicker({ mode, value, onChange }) {
 
   return (
     <div ref={rootRef} className="relative w-fit max-w-full">
-      <div className="flex items-center gap-1 rounded-full bg-surface p-1">
+      <div className="flex items-center gap-1 rounded-full border border-line bg-surface p-1">
         <Arrow label={t('report.previous')} onClick={() => step(-1)} />
         <button
           ref={triggerRef}
@@ -126,9 +126,9 @@ export default function PeriodPicker({ mode, value, onChange }) {
           ref={panelRef}
           role="dialog"
           aria-label={t('report.date')}
-          className="rise absolute start-0 top-full z-20 mt-1.5 w-64 scroll-mb-28 overflow-hidden rounded-2xl border border-white bg-[#fffdfb]"
+          className="rise absolute start-0 top-full z-20 mt-1.5 w-64 scroll-mb-28 overflow-hidden rounded-2xl border border-line bg-white shadow-lg"
         >
-          <div className="flex items-center justify-between gap-1 bg-[linear-gradient(120deg,#2b1f33,#6d2f43_55%,#b8461f)] px-2.5 py-2 text-white">
+          <div className="flex items-center justify-between gap-1 bg-primary px-2.5 py-2 text-white">
             <button type="button" aria-label={t('report.previous')} onClick={() => move(-1)} className={headerArrowClass}>
               <ChevronLeft size={15} className="rtl:rotate-180" />
             </button>

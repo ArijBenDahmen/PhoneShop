@@ -5,7 +5,7 @@ const tones = {
   warning: 'bg-warning-soft text-warning',
   danger: 'bg-danger-soft text-danger',
   info: 'bg-info-soft text-info',
-  neutral: 'bg-white text-muted',
+  neutral: 'bg-soft text-muted',
   primary: 'bg-primary-soft text-primary',
 }
 
@@ -30,11 +30,12 @@ export default function Badge({ children, tone = 'neutral', className }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium',
+        'inline-flex items-center rounded-full gap-1.5 whitespace-nowrap px-2.5 py-1 text-xs font-medium',
         tones[tone] || tones.neutral,
         className,
       )}
     >
+      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
       {children}
     </span>
   )

@@ -33,7 +33,7 @@ export default function AlertsPanel({ alerts, loading }) {
   }
 
   return (
-    <section className="rounded-lg border border-line bg-surface p-4 lg:p-5">
+    <section className="card p-4 lg:p-5">
       <h2 className="font-display mb-4 text-lg font-bold text-ink">{t('dashboard.alerts')}</h2>
       {loading ? (
         <div className="space-y-2">
@@ -51,7 +51,7 @@ export default function AlertsPanel({ alerts, loading }) {
               <li key={alert.id}>
                 <Link
                   to={alert.href}
-                  className="flex items-start gap-3 rounded-xl border border-line px-3 py-3 hover:bg-slate-50"
+                  className="flex items-start gap-3 rounded-xl border border-line px-3 py-3 hover:bg-soft"
                 >
                   <span className={cn('mt-0.5 flex h-8 w-8 items-center justify-center rounded-lg', meta[alert.type].tone)}>
                     <Icon size={16} />

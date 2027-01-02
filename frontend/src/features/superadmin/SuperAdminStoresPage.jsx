@@ -129,7 +129,7 @@ export default function SuperAdminStoresPage() {
       {loading ? (
         <Skeleton className="h-40" />
       ) : error ? (
-        <div className="rounded-lg border border-line bg-surface p-6 text-center">
+        <div className="card p-6 text-center">
           <p className="text-sm text-muted">{t('common.error')}</p>
           <Button className="mt-3" onClick={reload}>
             {t('common.retry')}
@@ -142,7 +142,7 @@ export default function SuperAdminStoresPage() {
           {rows.map((row) => (
             <article
               key={row.id}
-              className="rounded-lg border border-line bg-surface p-4 sm:p-5"
+              className="card p-4 sm:p-5"
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>

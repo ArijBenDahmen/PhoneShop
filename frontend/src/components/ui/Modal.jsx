@@ -53,7 +53,7 @@ export default function Modal({ open, title, onClose, children, footer, wide = f
       <button
         type="button"
         tabIndex={-1}
-        className="absolute inset-0 bg-navy/45"
+        className="fade absolute inset-0 bg-navy/60"
         aria-label={t('common.close')}
         onClick={onClose}
       />
@@ -63,7 +63,7 @@ export default function Modal({ open, title, onClose, children, footer, wide = f
         role="dialog"
         aria-labelledby={titleId}
         aria-modal="true"
-        className={`relative z-10 flex max-h-[95dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-surface shadow-xl outline-none! sm:max-h-[90dvh] sm:rounded-xl sm:border sm:border-line ${wide ? 'max-w-2xl' : 'max-w-lg'}`}
+        className={`tip-in relative z-10 flex max-h-[95dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-surface shadow-xl outline-none! sm:max-h-[90dvh] sm:rounded-3xl sm:border sm:border-line ${wide ? 'max-w-2xl' : 'max-w-lg'}`}
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-2 sm:px-5">
           <h2 id={titleId} className="font-display text-lg font-bold text-ink sm:text-xl">{title}</h2>

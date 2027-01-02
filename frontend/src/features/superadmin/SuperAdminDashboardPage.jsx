@@ -18,19 +18,19 @@ export default function SuperAdminDashboardPage() {
     <div className="space-y-6">
       <section className="hero rise flex flex-wrap items-center justify-between gap-5 p-6 sm:p-8">
         <div>
-          <h2 className="font-display text-3xl font-extrabold">{user?.name}</h2>
+          <h2 className="font-display text-3xl font-semibold">{user?.name}</h2>
           <p className="mt-1 text-sm text-white/85">{t('superadmin.dashboardSubtitle')}</p>
         </div>
         <Link
           to="/superadmin/stores"
-          className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-sm font-bold text-primary transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary-soft"
+          className="inline-flex h-12 items-center gap-2 key key-navy rounded-lg bg-white px-6 text-sm font-semibold text-primary"
         >
           <Store size={18} />
           {t('superadmin.stores')}
         </Link>
       </section>
       {error ? (
-        <div className="rounded-lg border border-line bg-surface p-6 text-center">
+        <div className="card p-6 text-center">
           <p className="text-sm text-muted">{t('common.error')}</p>
           <Button className="mt-3" onClick={reload}>
             {t('common.retry')}

@@ -9,10 +9,10 @@ export default function SuperAdminLayout() {
 
   return (
     <div className="mx-auto min-h-screen max-w-7xl p-3 lg:p-6">
-      <header className="mb-4 flex flex-col gap-3 border border-line rounded-lg bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+      <header className="mb-4 flex flex-col gap-3 card p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-primary">{t('superadmin.space')}</p>
-          <h1 className="font-display text-2xl font-bold text-ink">{t('app.name')}</h1>
+          <p className="text-xs text-primary">{t('superadmin.space')}</p>
+          <h1 className="font-display text-2xl font-semibold text-ink">{t('app.name')}</h1>
           <p className="text-sm text-muted">{user?.name}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

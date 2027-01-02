@@ -50,7 +50,7 @@ export default function ChangePasswordPage() {
   }
 
   return (
-    <section className="mx-auto mt-16 w-full max-w-md rounded-lg border border-line bg-surface p-6 sm:p-8">
+    <section className="mx-auto mt-16 w-full max-w-md card p-6 sm:p-8">
       <h1 className="font-display text-3xl font-bold text-ink">{t('auth.changePasswordTitle')}</h1>
       <p className="mt-1 text-sm text-muted">{t('auth.changePasswordSubtitle')}</p>
       <form className="mt-6 space-y-4" onSubmit={handleSubmit(onSubmit)} noValidate>

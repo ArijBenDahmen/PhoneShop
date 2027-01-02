@@ -1,11 +1,16 @@
+import { useMemo, useState } from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../app/AuthContext'
-import { Smartphone } from 'lucide-react'
+import Phone3D from '../components/three/Phone3D'
+import { drawWelcome } from '../components/three/screens'
 
 export default function AuthLayout() {
   const { isAuthenticated, user } = useAuth()
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const name = t('app.name')
+  const screen = useMemo(() => drawWelcome(name), [name])
+  const [open, setOpen] = useState(1)
 
   if (isAuthenticated) {
     if (user?.mustChangePassword) return <Navigate to="/change-password" replace />
@@ -14,36 +19,20 @@ export default function AuthLayout() {
   }
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
-      <aside className="hero m-4 hidden px-12 py-12 lg:flex lg:flex-col lg:justify-between">
-        <div>
-          <p className="text-sm font-semibold text-primary-soft">{t('app.location')}</p>
-          <h1 className="font-display mt-4 max-w-lg text-6xl font-extrabold leading-[0.95]">{t('app.name')}</h1>
-          <p className="mt-5 max-w-md text-lg leading-8 text-white/85">{t('app.tagline')}</p>
+    <div className="grid min-h-dvh bg-surface max-lg:grid-rows-[auto_1fr] lg:grid-cols-[1.15fr_0.85fr]">
+      <aside className="hero relative flex flex-col overflow-hidden rounded-none! px-5 pt-5 max-lg:h-80 lg:px-12 lg:py-10">
+        <div className="relative z-10">
+          <h1 className="font-display text-3xl font-semibold lg:text-6xl">{t('app.name')}</h1>
+          <p className="mt-1 max-w-md text-sm text-white/85 lg:mt-3 lg:text-lg">{t('app.tagline')}</p>
         </div>
-        <div className="space-y-3">
-          <Smartphone className="float mx-auto mb-6 h-56 w-56" strokeWidth={1.5} aria-hidden="true" />
-          <div className="max-w-md rounded-lg border border-white/10 bg-white/5 p-5 text-sm leading-6 text-white/80">
-            {t('auth.multiHint')}
-          </div>
+        <div className="min-h-0 flex-1 lg:absolute lg:inset-0 lg:pt-36 lg:pb-16">
+          <Phone3D draw={screen} open={open} turn={-0.78} tilt={0.2} idle label={t('auth.phoneLabel')} />
         </div>
+        <p className="relative z-10 mt-auto max-w-md text-sm text-white/80 max-lg:hidden">{t('auth.multiHint')}</p>
       </aside>
-      <main className="flex items-center justify-center px-4 py-10">
+      <main className="flex items-start justify-center px-4 py-6 lg:items-center lg:py-10">
         <div className="w-full max-w-md">
-          <div className="mb-6 flex items-center justify-between lg:hidden">
-            <div>
-              <p className="font-display text-2xl font-bold text-navy">{t('app.name')}</p>
-              <p className="text-sm text-muted">{t('app.tagline')}</p>
-            </div>
-            <button
-              type="button"
-              className="rounded-2xl border border-line bg-surface px-3 py-2 text-sm"
-              onClick={() => i18n.changeLanguage(i18n.language === 'ar' ? 'fr' : 'ar')}
-            >
-              {i18n.language === 'ar' ? t('header.french') : t('header.arabic')}
-            </button>
-          </div>
-          <Outlet />
+          <Outlet context={setOpen} />
         </div>
       </main>
     </div>

@@ -8,7 +8,7 @@ import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 import Select from '../../components/ui/Select'
 import Modal from '../../components/ui/Modal'
-import ProductThumb from '../../components/ProductThumb'
+import ProductArt from '../../components/ProductArt'
 import BarcodeScanner from '../../components/BarcodeScanner'
 import Skeleton from '../../components/ui/Skeleton'
 import { useAsync } from '../../hooks/useAsync'
@@ -309,7 +309,7 @@ export default function PosPage() {
   const totalLabel = (
     <div className="flex flex-col justify-center">
       <span className="text-xs text-muted">{t('pos.total')}</span>
-      <strong>{formatCurrency(total, i18n.language)}</strong>
+      <strong className="font-display text-lg font-semibold">{formatCurrency(total, i18n.language)}</strong>
     </div>
   )
 
@@ -340,7 +340,7 @@ export default function PosPage() {
             </form>
 
             {unknownCode ? (
-              <div className="border border-line rounded-3xl bg-surface p-4">
+              <div className="card p-4">
                 <p className="text-sm font-semibold text-ink">{t('pos.unknownCode')}</p>
                 <Button
                   className="mt-3"
@@ -351,7 +351,7 @@ export default function PosPage() {
               </div>
             ) : null}
 
-            <div className="flex gap-2 overflow-x-auto py-1 lg:flex-wrap">
+            <div className="flex gap-2 overflow-x-auto pt-1 pb-2 lg:flex-wrap">
               {[
                 ['', t('catalog.allCategories')],
                 ...categories.map((item) => [item, categoryLabel(item, t)]),
@@ -361,7 +361,7 @@ export default function PosPage() {
                   type="button"
                   aria-pressed={shelfCategory === value}
                   onClick={() => setShelfCategory(value)}
-                  className={`min-h-11 shrink-0 rounded-lg border px-3 text-sm font-semibold ${shelfCategory === value ? 'accent border-ink' : 'border-line bg-white hover:bg-soft'}`}
+                  className={`min-h-11 shrink-0 rounded-lg border px-3 text-sm font-semibold ${shelfCategory === value ? 'key key-primary accent border-primary' : 'key border-line-strong bg-white text-ink hover:bg-side'}`}
                 >
                   {label}
                 </button>
@@ -373,26 +373,26 @@ export default function PosPage() {
             ) : catalog.loading ? <Skeleton className="h-40" /> : !shelf.length && !unknownCode ? (
               <p className="py-4 text-sm text-muted">{t('header.searchEmpty')}</p>
             ) : null}
-            <ul className="border-t border-line">
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
               {!catalog.error && !catalog.loading && shelf.map((product) => (
                 <li key={product.id}>
                   <button
                     type="button"
                     disabled={saving || product.quantity <= 0}
                     onClick={() => { setScan(''); addProduct(product) }}
-                    className="flex w-full items-center gap-2 border-b border-line py-3 text-start hover:bg-side active:bg-soft sm:gap-3"
+                    className="card lift group flex h-full w-full flex-col p-2.5 text-start disabled:opacity-60"
                   >
-                    <ProductThumb />
-                    <span className="min-w-0 flex-1">
-                      <span className="line-clamp-2 text-sm font-bold text-ink">{product.name}</span>
-                      <span className={`block text-xs ${product.quantity > 0 ? 'text-muted' : 'text-danger'}`}>
-                        {product.quantity > 0 ? `${t('crud.quantity')} : ${product.quantity}` : t('status.out')}
+                    <span className="relative flex h-28 items-center justify-center rounded-xl bg-primary-soft sm:h-32">
+                      <ProductArt product={product} className="h-24 w-24 sm:h-28 sm:w-28" />
+                      <span className="absolute end-2 bottom-2 flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-white opacity-0 transition-opacity group-hover:opacity-100 group-disabled:hidden">
+                        <Plus size={18} />
                       </span>
                     </span>
-                    <span className="text-sm font-bold text-ink">{formatCurrency(product.salePrice, i18n.language)}</span>
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line max-sm:hidden">
-                      <Plus size={18} />
+                    <span className="mt-2.5 line-clamp-2 px-1 text-sm font-semibold text-ink">{product.name}</span>
+                    <span className={`block px-1 text-xs ${product.quantity > 0 ? 'text-muted' : 'text-danger'}`}>
+                      {product.quantity > 0 ? `${t('crud.quantity')} : ${product.quantity}` : t('status.out')}
                     </span>
+                    <span className="mt-auto px-1 pt-2 pb-1 font-semibold text-primary">{formatCurrency(product.salePrice, i18n.language)}</span>
                   </button>
                 </li>
               ))}
@@ -409,7 +409,7 @@ export default function PosPage() {
               </div>
             )
           ) : (
-            <aside className="sticky top-24 space-y-4 self-start border-s border-line ps-5">
+            <aside className="card sticky top-24 max-h-[calc(100dvh-7.5rem)] space-y-4 self-start overflow-y-auto p-4">
               {cart.length ? renderCart() : <p className="p-6 text-center text-sm text-muted">{t('pos.emptyCart')}</p>}
               <div className="flex gap-4">{totalLabel}{checkout}</div>
             </aside>

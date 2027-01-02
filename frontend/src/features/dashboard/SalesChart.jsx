@@ -52,7 +52,7 @@ export default function SalesChart() {
   const hasValues = chartData.some((point) => point.total > 0)
 
   return (
-    <section className="rounded-lg border border-line bg-surface p-4 lg:p-5">
+    <section className="card p-4 lg:p-5">
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <h2 className="font-display text-lg font-bold text-ink">{t('dashboard.salesChart')}</h2>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
@@ -99,20 +99,20 @@ export default function SalesChart() {
             <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#C4512C" stopOpacity={0.28} />
-                  <stop offset="95%" stopColor="#C4512C" stopOpacity={0.02} />
+                  <stop offset="5%" stopColor="#1E45D8" stopOpacity={0.28} />
+                  <stop offset="95%" stopColor="#1E45D8" stopOpacity={0.02} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E2D3BF" />
-              <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#7A6A5C' }} />
-              <YAxis tick={{ fontSize: 12, fill: '#7A6A5C' }} width={70} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#DCE4FB" />
+              <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#56618A' }} />
+              <YAxis tick={{ fontSize: 12, fill: '#56618A' }} width={70} />
               <Tooltip
                 formatter={(value) => [formatCurrency(value, i18n.language), t('dashboard.salesChart')]}
               />
               <Area
                 type="monotone"
                 dataKey="total"
-                stroke="#C4512C"
+                stroke="#1E45D8"
                 fill="url(#salesFill)"
                 strokeWidth={2}
               />

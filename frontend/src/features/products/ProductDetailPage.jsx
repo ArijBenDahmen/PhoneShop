@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import PageHeader from '../../components/ui/PageHeader'
@@ -11,7 +12,10 @@ import { getProductSheet } from '../../services/productService'
 import { formatCurrency, formatDate, formatDateTime } from '../../utils/format'
 import { categoryLabel, movementReasonLabel, movementSourceLabel, stockStatusKey } from '../../utils/catalog'
 import ProductArt from '../../components/ProductArt'
-import { Package } from 'lucide-react'
+import Phone3D from '../../components/three/Phone3D'
+import { drawWelcome } from '../../components/three/screens'
+import { productColor, productKind } from '../../utils/productLook'
+import { Activity, Boxes, Package } from 'lucide-react'
 import { useAuth } from '../../app/AuthContext'
 import { isOwner } from '../../utils/permissions'
 
@@ -31,10 +35,13 @@ export default function ProductDetailPage() {
   const owner = isOwner(user)
   const { data, loading, error, reload } = useAsync(() => getProductSheet(id), [id])
 
+  const name = data?.product?.name || ''
+  const screen = useMemo(() => drawWelcome(name), [name])
+
   if (loading) return <Skeleton className="h-64 w-full" />
   if (error || !data?.product) {
     return (
-      <div className="rounded-lg border border-line bg-surface p-6 text-center">
+      <div className="card p-6 text-center">
         <p className="text-sm text-muted">{t('common.error')}</p>
         <Button className="mt-3" onClick={reload}>
           {t('common.retry')}
@@ -59,25 +66,31 @@ export default function ProductDetailPage() {
 
       <div className="grid gap-4 md:grid-cols-3">
         {owner ? <StatCard label={t('catalog.stockValue')} value={formatCurrency(product.stockValue, i18n.language)} icon={Package} /> : null}
-        <StatCard label={t('crud.quantity')} value={product.quantity} icon={Package} />
+        <StatCard label={t('crud.quantity')} value={product.quantity} icon={Boxes} tone="navy" />
         <StatCard
           label={t('table.status')}
           value={product.active ? t(`status.${stockStatusKey(product.stockStatus)}`) : t('status.inactive')}
-          icon={Package}
+          icon={Activity}
+          tone={product.active ? { ok: 'success', low: 'warning', out: 'danger' }[product.stockStatus] : 'navy'}
         />
       </div>
 
-      <section className="rounded-lg border border-line bg-surface p-5">
-        <div className="mb-4 flex items-start gap-4">
-          <ProductArt className="h-24 w-24 shrink-0 rounded-2xl bg-primary-soft p-1" />
-          <div className="flex flex-wrap gap-2">
+      <section className="card grid gap-6 p-5 lg:grid-cols-[300px_minmax(0,1fr)]">
+        <div className="flex h-72 items-center justify-center overflow-hidden rounded-2xl bg-primary-soft lg:h-full lg:min-h-80">
+          {productKind(product) === 'phone' ? (
+            <Phone3D draw={screen} color={productColor(product)} turn={2.55} tilt={0.1} label={product.name} />
+          ) : (
+            <ProductArt product={product} className="float h-52 w-52" />
+          )}
+        </div>
+        <div>
+          <div className="mb-5 flex flex-wrap gap-2">
           <Badge tone={statusTone[product.stockStatus]}>{t(`status.${stockStatusKey(product.stockStatus)}`)}</Badge>
           <Badge tone={product.active ? 'success' : 'inactive'}>
             {product.active ? t('status.active') : t('status.inactive')}
           </Badge>
           <Badge>{t(`catalog.${product.condition}`)}</Badge>
           </div>
-        </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <DetailItem label={t('catalog.code')} value={product.sku} />
           <DetailItem label={t('catalog.reference')} value={product.reference} />
@@ -100,6 +113,7 @@ export default function ProductDetailPage() {
           ) : null}
           <DetailItem label={t('crud.salePrice')} value={formatCurrency(product.salePrice, i18n.language)} />
           <DetailItem label={t('crud.minQuantity')} value={product.minQuantity} />
+        </div>
         </div>
       </section>
 

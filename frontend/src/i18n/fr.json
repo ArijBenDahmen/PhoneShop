@@ -358,6 +358,8 @@
     "invoiceDue": "Facture {{ref}} arrive à échéance"
   },
   "catalog": {
+    "sticker": "Sticker du produit",
+    "stickerHint": "Le sticker se choisit tout seul d’après le nom.",
     "code": "Code",
     "reference": "Référence",
     "barcode": "Code-barres",

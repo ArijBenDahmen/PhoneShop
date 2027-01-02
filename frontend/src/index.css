@@ -85,6 +85,10 @@ html[lang="ar"] .font-display { letter-spacing: 0; }
   }
   .door { background: linear-gradient(180deg, #063c62, var(--color-navy) 45%, #002742); color: #fff; }
 
+  /* contour blanc découpé des stickers */
+  .sticker-cut * { fill: #fff; stroke: #fff; stroke-width: 8px; stroke-linejoin: round; stroke-dasharray: none; opacity: 1; }
+  .sticker-cut .wire, .sticker-cut .wire * { fill: none; stroke-width: 17px; stroke-linecap: round; }
+
   /* menu : l'onglet actif sort du panneau et rejoint la page */
   .tab {
     position: relative;
@@ -148,10 +152,12 @@ html[lang="ar"] .font-display { letter-spacing: 0; }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 @keyframes tip-in { from { opacity: 0; transform: perspective(900px) translateY(40px) rotateX(-14deg); } }
 @keyframes float { 50% { transform: translateY(-10px); } }
+@keyframes pop { from { opacity: 0; transform: scale(.5) rotate(-18deg); } }
 @keyframes fade { from { opacity: 0; } }
 .rise { animation: rise .4s cubic-bezier(.2, .8, .3, 1) backwards; }
 .tip-in { animation: tip-in .32s cubic-bezier(.2, .9, .3, 1) backwards; }
 .float { animation: float 5s ease-in-out infinite; }
+.pop { animation: pop .35s cubic-bezier(.2, 1.5, .4, 1) backwards; }
 .fade { animation: fade .2s backwards; }
 
 @media (prefers-reduced-motion: reduce) {

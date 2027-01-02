@@ -11,6 +11,8 @@ import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 import Select from '../../components/ui/Select'
 import Modal from '../../components/ui/Modal'
+import ProductArt from '../../components/ProductArt'
+import { productKind } from '../../utils/productLook'
 import ProductThumb from '../../components/ProductThumb'
 import StatStrip from '../../components/ui/StatStrip'
 import EmptyState from '../../components/ui/EmptyState'
@@ -143,6 +145,7 @@ export default function ProductsPage() {
 
   const imeiValue = watch('imei')
   const barcodeValue = watch('barcode')
+  const look = { name: watch('name'), category: watch('category'), color: watch('color') }
   const resetSupplierFields = (product = null) => {
     setSupplierId(product?.supplierId || '')
     setNewSupplierName('')
@@ -448,7 +451,14 @@ export default function ProductsPage() {
             </p>
           </div>
 
-          <Input label={t('crud.name')} aria-required error={errors.name?.message} {...register('name')} />
+          <div className="flex items-start gap-4">
+            <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-primary-soft" title={t('catalog.sticker')}>
+              <ProductArt key={productKind(look)} product={look} className="pop h-17 w-17" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <Input label={t('crud.name')} aria-required hint={t('catalog.stickerHint')} error={errors.name?.message} {...register('name')} />
+            </div>
+          </div>
           <Input
             label={t('crud.category')}
             aria-required
